@@ -39,6 +39,7 @@
 #include "AtlListModel.h"
 
 #include <modplatform/atlauncher/ATLPackInstallTask.h>
+#include <QTimer>
 #include <QWidget>
 
 #include "ui/pages/modplatform/ModpackProviderBasePage.h"
@@ -88,6 +89,7 @@ class AtlPage : public QWidget, public ModpackProviderBasePage {
 
     ATLauncher::IndexedPack selected;
     QString selectedVersion;
+    QTimer m_searchTimer;
 
     bool initialized = false;
 };

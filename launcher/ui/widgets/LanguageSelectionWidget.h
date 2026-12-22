@@ -27,6 +27,7 @@ class QFrame;
 class QLineEdit;
 class QListWidget;
 class QListWidgetItem;
+class QTimer;
 class QToolButton;
 
 class LanguageSelectionWidget : public QWidget {
@@ -50,6 +51,7 @@ class LanguageSelectionWidget : public QWidget {
     QToolButton* m_experimentalToggle = nullptr;
     QFrame* m_experimentalPanel = nullptr;
     QLineEdit* m_experimentalSearch = nullptr;
+    QTimer* m_searchTimer = nullptr;
     QListWidget* m_experimentalList = nullptr;
     QLabel* m_experimentalNote = nullptr;
     QLabel* m_helpUsLabel = nullptr;

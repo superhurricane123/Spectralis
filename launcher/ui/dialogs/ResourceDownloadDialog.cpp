@@ -169,6 +169,27 @@ void ResourceDownloadDialog::connectButtons()
 
 void ResourceDownloadDialog::confirm()
 {
+    if (m_confirmInProgress) {
+        return;
+    }
+    m_confirmInProgress = true;
+    auto* okButton = m_buttons.button(QDialogButtonBox::Ok);
+    if (okButton) {
+        okButton->setEnabled(false);
+    }
+    struct ConfirmGuard {
+        bool& flag;
+        QDialogButtonBox& buttons;
+        ResourceDownloadDialog* dlg;
+        ~ConfirmGuard()
+        {
+            flag = false;
+            if (auto* btn = buttons.button(QDialogButtonBox::Ok)) {
+                btn->setEnabled(!dlg->getTasks().isEmpty());
+            }
+        }
+    } guard{ m_confirmInProgress, m_buttons, this };
+
     auto* confirmDialog = ReviewMessageBox::create(this, tr("Confirm %1 to download").arg(resourcesString()));
     confirmDialog->retranslateUi(resourcesString());
 

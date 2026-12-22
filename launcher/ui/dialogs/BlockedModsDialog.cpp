@@ -27,6 +27,7 @@
 #include "ui_BlockedModsDialog.h"
 
 #include "Application.h"
+#include "DesktopServices.h"
 #include "modplatform/helpers/HashUtils.h"
 #include "settings/SettingsObject.h"
 
@@ -72,8 +73,17 @@ BlockedModsDialog::BlockedModsDialog(QWidget* parent, const QString& title, cons
     this->setWindowTitle(title);
     m_ui->labelDescription->setText(text);
 
-    // force all URL handling as external
-    connect(m_ui->textBrowserWatched, &QTextBrowser::anchorClicked, this, [](const QUrl& url) { QDesktopServices::openUrl(url); });
+    // force all URL handling through safe scheme-checked handlers
+    connect(m_ui->textBrowserModsListing, &QTextBrowser::anchorClicked, this,
+            [](const QUrl& url) { DesktopServices::openUrl(url); });
+    connect(m_ui->textBrowserWatched, &QTextBrowser::anchorClicked, this, [this](const QUrl& url) {
+        if (url.isLocalFile()) {
+            const QString localPath = QDir::cleanPath(url.toLocalFile());
+            if (m_watcher.directories().contains(localPath)) {
+                DesktopServices::openPath(localPath);
+            }
+        }
+    });
 
     setAcceptDrops(true);
 
@@ -127,7 +137,7 @@ void BlockedModsDialog::openAll(bool missingOnly)
 {
     for (auto& mod : m_mods) {
         if (!missingOnly || !mod.matched) {
-            QDesktopServices::openUrl(mod.websiteUrl);
+            DesktopServices::openUrl(QUrl(mod.websiteUrl));
         }
     }
 }
@@ -152,12 +162,13 @@ void BlockedModsDialog::update()
     for (auto& mod : m_mods) {
         if (mod.matched) {
             // &#x2714; -> html for HEAVY CHECK MARK : ✔
-            span = QString(tr("<span style=\"color:green\"> &#x2714; Found at %1 </span>")).arg(mod.localPath);
+            span = QString(tr("<span style=\"color:green\"> &#x2714; Found at %1 </span>")).arg(mod.localPath.toHtmlEscaped());
         } else {
             // &#x2718; -> html for HEAVY BALLOT X : ✘
             span = QString(tr("<span style=\"color:red\"> &#x2718; Not Found </span>"));
         }
-        text += QString(tr("%1: <a href='%2'>%2</a> <p>Hash: %3 %4</p> <br/>")).arg(mod.name, mod.websiteUrl, mod.hash, span);
+        text += QString(tr("%1: <a href='%2'>%2</a> <p>Hash: %3 %4</p> <br/>"))
+                    .arg(mod.name.toHtmlEscaped(), mod.websiteUrl.toHtmlEscaped(), mod.hash.toHtmlEscaped(), span);
     }
 
     m_ui->textBrowserModsListing->setText(text);
@@ -165,7 +176,7 @@ void BlockedModsDialog::update()
     QString watching;
     for (auto& dir : m_watcher.directories()) {
         QUrl fileURL = QUrl::fromLocalFile(dir);
-        watching += QString("<a href=\"%1\">%2</a><br/>").arg(fileURL.toString(), dir);
+        watching += QString("<a href=\"%1\">%2</a><br/>").arg(fileURL.toString().toHtmlEscaped(), dir.toHtmlEscaped());
     }
 
     m_ui->textBrowserWatched->setText(watching);

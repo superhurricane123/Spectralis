@@ -16,6 +16,7 @@
 #include <memory>
 
 #include "Application.h"
+#include "DesktopServices.h"
 #include "InstanceImportTask.h"
 #include "InstanceList.h"
 #include "InstanceTask.h"
@@ -63,12 +64,10 @@ ManagedPackPage::ManagedPackPage(BaseInstance* inst, InstanceWindow* instanceWin
                 QUrlQuery(url.query()).queryItemValue("remoteUrl", QUrl::FullyDecoded);  // curseforge workaround for linkout?remoteUrl=
             auto decoded = QUrl::fromPercentEncoding(querry.toUtf8());
             auto newUrl = QUrl(decoded);
-            if (newUrl.isValid() && (newUrl.scheme() == "http" || newUrl.scheme() == "https")) {
-                QDesktopServices ::openUrl(newUrl);
-            }
+            DesktopServices::openUrl(newUrl);
             return;
         }
-        QDesktopServices::openUrl(url);
+        DesktopServices::openUrl(url);
     });
 
     connect(ui->urlLine, &QLineEdit::textChanged, this,

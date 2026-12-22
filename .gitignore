@@ -62,3 +62,13 @@ flatbuild
 
 # Snap
 *.snap
+
+# Local secrets, configs, and runtime user data
+.env
+.env.*
+*.cfg
+accounts.json
+UserData/
+instances/
+logs/
+translations/experimental/

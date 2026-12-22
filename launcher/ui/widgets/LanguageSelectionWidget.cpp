@@ -6,6 +6,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QTimer>
 #include <QToolButton>
 #include <QTreeView>
 #include <QVBoxLayout>
@@ -83,7 +84,18 @@ LanguageSelectionWidget::LanguageSelectionWidget(QWidget* parent)
         m_experimentalToggle->setArrowType(checked ? Qt::DownArrow : Qt::RightArrow);
         m_experimentalPanel->setVisible(checked);
     });
-    connect(m_experimentalSearch, &QLineEdit::textChanged, this, &LanguageSelectionWidget::filterExperimentalLanguages);
+    m_searchTimer = new QTimer(this);
+    m_searchTimer->setSingleShot(true);
+    m_searchTimer->setInterval(300);
+    connect(m_searchTimer, &QTimer::timeout, this, [this]() { filterExperimentalLanguages(m_experimentalSearch->text()); });
+    connect(m_experimentalSearch, &QLineEdit::textChanged, this, [this](const QString& text) {
+        if (text.isEmpty()) {
+            m_searchTimer->stop();
+            filterExperimentalLanguages(QString());
+        } else {
+            m_searchTimer->start();
+        }
+    });
     connect(m_experimentalList, &QListWidget::currentItemChanged, this, &LanguageSelectionWidget::experimentalItemChanged);
 
     m_helpUsLabel->setObjectName(QStringLiteral("helpUsLabel"));

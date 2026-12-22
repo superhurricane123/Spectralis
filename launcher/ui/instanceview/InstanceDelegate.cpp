@@ -42,6 +42,7 @@
 #include <QKeyEvent>
 #include <QPainter>
 #include <QPainterPath>
+#include <tuple>
 #include <QTextEdit>
 
 #include "BaseInstance.h"
@@ -73,7 +74,7 @@ QString buildInstanceSubtitle(BaseInstance* instance)
     QString mcVer = profile->getComponentVersion(QStringLiteral("net.minecraft"));
     if (mcVer.isEmpty()) {
         // Reload offline metadata once if not loaded yet
-        profile->reload(Net::Mode::Offline);
+        std::ignore = profile->reload(Net::Mode::Offline);
         mcVer = profile->getComponentVersion(QStringLiteral("net.minecraft"));
     }
 

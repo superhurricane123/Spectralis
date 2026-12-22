@@ -27,6 +27,9 @@ class ProjectDescriptionPage final : public QTextBrowser {
      */
     void flush();
 
+   protected:
+    void doSetSource(const QUrl& name, QTextDocument::ResourceType type = QTextDocument::UnknownResource) override;
+
    private:
     shared_qobject_ptr<VariableSizedImageObject> m_image_text_object;
 };

@@ -97,7 +97,15 @@ InstanceWindow::InstanceWindow(MinecraftInstance* instance, QWidget* parent) : Q
         m_launchButton->setProperty("accent", true);
         m_launchButton->setMinimumWidth(96);
         horizontalLayout->addWidget(m_launchButton);
-        connect(m_launchButton, &QPushButton::clicked, this, [this] { APPLICATION->launch(m_instance); });
+        connect(m_launchButton, &QPushButton::clicked, this, [this] {
+            if (!m_instance || !m_instance->canLaunch() || m_instance->launchController() != nullptr) {
+                return;
+            }
+            m_launchButton->setEnabled(false);
+            if (!APPLICATION->launch(m_instance)) {
+                updateButtons();
+            }
+        });
 
         m_restartButton = new QPushButton(this);
         m_restartButton->setText(tr("&Restart"));

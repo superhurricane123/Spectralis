@@ -51,6 +51,7 @@
 #include "Markdown.h"
 
 #include "Application.h"
+#include "DesktopServices.h"
 #include "Json.h"
 #include "ui/dialogs/ResourceDownloadDialog.h"
 #include "ui/pages/modplatform/ResourceModel.h"
@@ -622,7 +623,7 @@ void ResourcePage::openUrl(QUrl url)
         }
     }
     // do not allow other url schemes for security reasons
-    if (!(url.scheme() == "http" || url.scheme() == "https")) {
+    if (!DesktopServices::isSafeExternalWebUrl(url)) {
         qWarning() << "Unsupported scheme" << url.scheme();
         return;
     }
@@ -667,7 +668,7 @@ void ResourcePage::openUrl(QUrl url)
                 }
 
                 // The final fallback.
-                QDesktopServices::openUrl(url);
+                DesktopServices::openUrl(url);
             };
 
             searchEdit->setText(slug);
@@ -684,7 +685,7 @@ void ResourcePage::openUrl(QUrl url)
     }
 
     // open in the user's web browser
-    QDesktopServices::openUrl(url);
+    DesktopServices::openUrl(url);
 }
 
 void ResourcePage::openProject(const QVariant& projectID)

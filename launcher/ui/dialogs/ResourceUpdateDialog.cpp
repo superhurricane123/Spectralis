@@ -1,5 +1,6 @@
 #include "ResourceUpdateDialog.h"
 #include "Application.h"
+#include "DesktopServices.h"
 #include "ChooseProviderDialog.h"
 #include "CustomMessageBox.h"
 #include "Json.h"
@@ -518,7 +519,9 @@ void ResourceUpdateDialog::appendResource(const CheckUpdateTask::Update& info, Q
     }
 
     changelogArea->setHtml(StringUtils::htmlListPatch(text));
-    changelogArea->setOpenExternalLinks(true);
+    changelogArea->setOpenExternalLinks(false);
+    changelogArea->setOpenLinks(false);
+    connect(changelogArea, &QTextBrowser::anchorClicked, this, [](const QUrl& url) { DesktopServices::openUrl(url); });
     changelogArea->setLineWrapMode(QTextBrowser::LineWrapMode::WidgetWidth);
     changelogArea->setVerticalScrollBarPolicy(Qt::ScrollBarPolicy::ScrollBarAsNeeded);
 

@@ -609,8 +609,28 @@ void MainWindow::setupModernShell()
     m_searchEdit->setMinimumWidth(200);
     m_searchEdit->setMaximumWidth(420);
     m_searchEdit->addAction(QIcon::fromTheme(QStringLiteral("search")), QLineEdit::LeadingPosition);
+    m_searchTimer = new QTimer(this);
+    m_searchTimer->setSingleShot(true);
+    m_searchTimer->setInterval(300);
+    connect(m_searchTimer, &QTimer::timeout, this, [this]() {
+        if (!m_searchEdit) {
+            return;
+        }
+        proxymodel->setSearchFilter(m_searchEdit->text());
+        updateInstanceCount();
+    });
     connect(m_searchEdit, &QLineEdit::textChanged, this, [this](const QString& text) {
-        proxymodel->setSearchFilter(text);
+        if (text.isEmpty()) {
+            m_searchTimer->stop();
+            proxymodel->setSearchFilter(QString());
+            updateInstanceCount();
+        } else {
+            m_searchTimer->start();
+        }
+    });
+    connect(m_searchEdit, &QLineEdit::returnPressed, this, [this]() {
+        m_searchTimer->stop();
+        proxymodel->setSearchFilter(m_searchEdit->text());
         updateInstanceCount();
     });
     topLayout->addWidget(m_searchEdit, 1);
@@ -714,7 +734,13 @@ void MainWindow::setupModernShell()
         if (m_selectedInstance->isRunning()) {
             on_actionKillInstance_triggered();
         } else {
-            on_actionLaunchInstance_triggered();
+            if (!m_selectedInstance->canLaunch() || m_selectedInstance->launchController() != nullptr) {
+                return;
+            }
+            m_ctxLaunchBtn->setEnabled(false);
+            if (!APPLICATION->launch(m_selectedInstance)) {
+                updateContextBar();
+            }
         }
     });
     ctxLayout->addWidget(m_ctxLaunchBtn);
@@ -868,7 +894,7 @@ void MainWindow::updateContextBar()
         m_ctxLaunchBtn->setIcon(QIcon::fromTheme(QStringLiteral("play")));
         m_ctxLaunchBtn->setProperty("danger", false);
         m_ctxLaunchBtn->setProperty("accent", true);
-        m_ctxLaunchBtn->setEnabled(m_selectedInstance->canLaunch());
+        m_ctxLaunchBtn->setEnabled(m_selectedInstance->canLaunch() && m_selectedInstance->launchController() == nullptr);
     }
     m_ctxLaunchBtn->style()->unpolish(m_ctxLaunchBtn);
     m_ctxLaunchBtn->style()->polish(m_ctxLaunchBtn);
@@ -2151,8 +2177,14 @@ void MainWindow::instanceActivated(QModelIndex index)
 
 void MainWindow::on_actionLaunchInstance_triggered()
 {
-    if (m_selectedInstance && !m_selectedInstance->isRunning()) {
-        APPLICATION->launch(m_selectedInstance);
+    if (m_selectedInstance && !m_selectedInstance->isRunning() && m_selectedInstance->canLaunch() &&
+        m_selectedInstance->launchController() == nullptr) {
+        if (m_ctxLaunchBtn) {
+            m_ctxLaunchBtn->setEnabled(false);
+        }
+        if (!APPLICATION->launch(m_selectedInstance)) {
+            updateContextBar();
+        }
     }
 }
 

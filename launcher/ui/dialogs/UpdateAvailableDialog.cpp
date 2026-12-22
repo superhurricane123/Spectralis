@@ -23,6 +23,7 @@
 #include "UpdateAvailableDialog.h"
 #include <QPushButton>
 #include "BuildConfig.h"
+#include "DesktopServices.h"
 #include "Markdown.h"
 #include "StringUtils.h"
 #include "ui_UpdateAvailableDialog.h"
@@ -44,7 +45,9 @@ UpdateAvailableDialog::UpdateAvailableDialog(const QString& currentVersion,
 
     auto releaseNotesHtml = markdownToHTML(releaseNotes);
     ui->releaseNotes->setHtml(StringUtils::htmlListPatch(releaseNotesHtml));
-    ui->releaseNotes->setOpenExternalLinks(true);
+    ui->releaseNotes->setOpenExternalLinks(false);
+    ui->releaseNotes->setOpenLinks(false);
+    connect(ui->releaseNotes, &QTextBrowser::anchorClicked, this, [](const QUrl& url) { DesktopServices::openUrl(url); });
 
     connect(ui->skipButton, &QPushButton::clicked, this, [this]() {
         setResult(ResultCode::Skip);

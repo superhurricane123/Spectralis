@@ -38,6 +38,7 @@
 #include "FtbFilterModel.h"
 #include "FtbListModel.h"
 
+#include <QTimer>
 #include <QWidget>
 
 #include "Application.h"
@@ -92,6 +93,7 @@ class FtbPage : public QWidget, public ModpackProviderBasePage {
 
     FTB::Modpack m_selected;
     QString m_selectedVersion;
+    QTimer m_searchTimer;
 
     bool m_initialised{ false };
 };

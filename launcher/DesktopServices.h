@@ -29,7 +29,13 @@ bool openPath(const QString& path, bool ensureFolderPathExists = false);
 bool run(const QString& application, const QStringList& args, const QString& workingDirectory = QString(), qint64* pid = 0);
 
 /**
- * Open the URL, most likely in a browser. Maybe.
+ * Check whether a URL is a safe external web URL (http or https with a non-empty host).
+ * Blocks dangerous schemes such as file://, javascript:, cmd:, ms-msdt:, data:, etc.
+ */
+bool isSafeExternalWebUrl(const QUrl& url);
+
+/**
+ * Open an external web URL (http/https only) in the user's browser.
  */
 bool openUrl(const QUrl& url);
 

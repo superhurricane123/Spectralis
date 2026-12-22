@@ -282,6 +282,7 @@ class MainWindow : public QMainWindow {
     QLabel* m_libraryTitleLabel = nullptr;
     QLabel* m_instanceCountLabel = nullptr;
     QLineEdit* m_searchEdit = nullptr;
+    QTimer* m_searchTimer = nullptr;
     QComboBox* m_sortCombo = nullptr;
 
     QFrame* m_contextBar = nullptr;

@@ -16,7 +16,11 @@ When reporting, please include:
 
 Because Spectralis is forked from Prism Launcher, vulnerabilities affecting upstream components should also be responsibly coordinated so fixes benefit the broader open-source ecosystem.
 
-## Build & Credential Hygiene
+## Security Architecture & Guarantees
 
-- No private API keys or OAuth client secrets are committed to this repository.
-- Official release builds should only be produced from verified CI workflows with repository-level secrets.
+- **Zero Hardcoded Secrets:** No private CurseForge API keys, OAuth client secrets, or tokens are committed to the repository. Microsoft login uses a public OAuth client flow.
+- **Process & Input Safety:** External processes (Java/Minecraft) are launched via `QProcess` argument arrays (`QStringList`), never shell string concatenation. Offline usernames are strictly validated against `^[A-Za-z0-9_]{3,16}$`.
+- **Network & File Integrity:** TLS/SSL certificate validation is never disabled. Downloads use HTTPS with upstream SHA1/SHA256/SHA512 checksum verification and Zip Slip path-traversal protection intact.
+- **External Link Protection:** External links opened from mod/pack descriptions, changelogs, and dialogs are strictly restricted to `http` and `https` schemes (blocking `file://`, `javascript:`, `cmd:`, `ms-msdt:`, and similar handlers).
+- **Log Redaction:** Session tokens, refresh tokens, device codes, and local user home paths are redacted before sharing or uploading logs.
+- **Rate Limiting & Race Protection:** Search inputs are debounced and launch/install actions guard against duplicate concurrent triggers.

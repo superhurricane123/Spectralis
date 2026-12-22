@@ -47,7 +47,7 @@ bool openPath(const QFileInfo& path, bool ensureFolderPathExists)
     if (ensureFolderPathExists) {
         FS::ensureFolderPathExists(path);
     }
-    return openUrl(QUrl::fromLocalFile(QFileInfo(path).absoluteFilePath()));
+    return QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(path).absoluteFilePath()));
 }
 
 bool openPath(const QString& path, bool ensureFolderPathExists)
@@ -61,8 +61,24 @@ bool run(const QString& application, const QStringList& args, const QString& wor
     return QProcess::startDetached(application, args, workingDirectory, pid);
 }
 
+bool isSafeExternalWebUrl(const QUrl& url)
+{
+    if (!url.isValid() || url.isRelative()) {
+        return false;
+    }
+    const QString scheme = url.scheme().toLower();
+    if (scheme != QStringLiteral("http") && scheme != QStringLiteral("https")) {
+        return false;
+    }
+    return !url.host().isEmpty();
+}
+
 bool openUrl(const QUrl& url)
 {
+    if (!isSafeExternalWebUrl(url)) {
+        qWarning() << "Blocked unsafe external URL scheme:" << url.scheme();
+        return false;
+    }
     qDebug() << "Opening URL" << url.toString();
     return QDesktopServices::openUrl(url);
 }

@@ -128,6 +128,7 @@ class ResourceDownloadDialog : public QDialog, public BasePageProvider {
     QVBoxLayout m_verticalLayout;
 
     bool m_suppressInitialSearch = false;
+    bool m_confirmInProgress = false;
     MinecraftInstance* m_instance = nullptr;
 
     QString m_resourcesString;

@@ -85,6 +85,8 @@ class MinecraftAccount : public QObject, public Usable {
 
     static MinecraftAccountPtr createBlankMSA();
 
+    static bool isValidOfflineUsername(const QString& username);
+
     static MinecraftAccountPtr createOffline(const QString& username);
 
     void setOfflineUsername(const QString& username);

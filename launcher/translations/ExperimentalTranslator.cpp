@@ -221,10 +221,14 @@ bool ExperimentalTranslator::isSupportedLanguage(const QString& code)
 }
 
 ExperimentalTranslator::ExperimentalTranslator(const QString& targetLangCode, const QString& cacheDir, QObject* parent)
-    : QTranslator(parent), m_targetLang(targetLangCode)
+    : QTranslator(parent)
 {
+    if (!isSupportedLanguage(targetLangCode)) {
+        return;
+    }
+    m_targetLang = targetLangCode;
     FS::ensureFolderPathExists(cacheDir);
-    m_cacheFilePath = QDir(cacheDir).filePath(targetLangCode + QStringLiteral(".json"));
+    m_cacheFilePath = QDir(cacheDir).filePath(m_targetLang + QStringLiteral(".json"));
     loadCache();
 
     m_flushTimer.setSingleShot(true);
@@ -241,6 +245,9 @@ ExperimentalTranslator::~ExperimentalTranslator()
 
 void ExperimentalTranslator::loadCache()
 {
+    if (m_cacheFilePath.isEmpty()) {
+        return;
+    }
     QFile file(m_cacheFilePath);
     if (!file.open(QIODevice::ReadOnly)) {
         return;
@@ -259,6 +266,9 @@ void ExperimentalTranslator::loadCache()
 
 void ExperimentalTranslator::saveCache() const
 {
+    if (m_cacheFilePath.isEmpty()) {
+        return;
+    }
     QJsonObject obj;
     for (auto it = m_cache.constBegin(); it != m_cache.constEnd(); ++it) {
         obj.insert(it.key(), it.value());
@@ -276,7 +286,7 @@ QString ExperimentalTranslator::translate([[maybe_unused]] const char* context,
                                           [[maybe_unused]] const char* disambiguation,
                                           [[maybe_unused]] int n) const
 {
-    if (!sourceText || sourceText[0] == '\0' || m_targetLang == QStringLiteral("en")) {
+    if (!sourceText || sourceText[0] == '\0' || m_targetLang.isEmpty() || m_targetLang == QStringLiteral("en")) {
         return {};
     }
 

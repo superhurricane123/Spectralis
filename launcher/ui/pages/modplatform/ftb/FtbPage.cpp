@@ -67,7 +67,18 @@ FtbPage::FtbPage(NewInstanceDialog* dialog, QWidget* parent) : QWidget(parent), 
     }
     m_ui->sortByBox->setCurrentText(m_filterModel->translateCurrentSorting());
 
-    connect(m_ui->searchEdit, &QLineEdit::textChanged, this, &FtbPage::triggerSearch);
+    m_searchTimer.setSingleShot(true);
+    m_searchTimer.setInterval(350);
+    connect(&m_searchTimer, &QTimer::timeout, this, &FtbPage::triggerSearch);
+
+    connect(m_ui->searchEdit, &QLineEdit::textChanged, this, [this](const QString& text) {
+        if (text.isEmpty()) {
+            m_searchTimer.stop();
+            triggerSearch();
+        } else {
+            m_searchTimer.start();
+        }
+    });
     connect(m_ui->sortByBox, &QComboBox::currentTextChanged, this, &FtbPage::onSortingSelectionChanged);
     connect(m_ui->packView->selectionModel(), &QItemSelectionModel::currentChanged, this, &FtbPage::onSelectionChanged);
     connect(m_ui->versionSelectionBox, &QComboBox::currentTextChanged, this, &FtbPage::onVersionSelectionChanged);

@@ -1539,7 +1539,7 @@ bool Application::openJsonEditor(const QString& filename)
 {
     const QString file = QDir::current().absoluteFilePath(filename);
     if (m_settings->get("JsonEditor").toString().isEmpty()) {
-        return DesktopServices::openUrl(QUrl::fromLocalFile(file));
+        return DesktopServices::openPath(file);
     }
     // return DesktopServices::openFile(m_settings->get("JsonEditor").toString(), file);
     return DesktopServices::run(m_settings->get("JsonEditor").toString(), { file });
@@ -1551,6 +1551,13 @@ bool Application::launch(MinecraftInstance* instance,
                          MinecraftAccountPtr accountToUse,
                          const QString& offlineName)
 {
+    if (instance == nullptr) {
+        return false;
+    }
+    if (instance->launchController() != nullptr) {
+        qDebug() << "Launch already in progress for instance" << instance->id() << "- ignoring duplicate launch request.";
+        return false;
+    }
     if (m_updateRunning) {
         qDebug() << "Cannot launch instances while an update is running. Please try again when updates are completed.";
     } else if (instance->canLaunch()) {

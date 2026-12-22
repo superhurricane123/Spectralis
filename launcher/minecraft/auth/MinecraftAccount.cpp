@@ -74,8 +74,18 @@ MinecraftAccountPtr MinecraftAccount::createBlankMSA()
     return account;
 }
 
+bool MinecraftAccount::isValidOfflineUsername(const QString& username)
+{
+    static const QRegularExpression s_validOfflineUsername(QStringLiteral("^[A-Za-z0-9_]{3,16}$"));
+    return s_validOfflineUsername.match(username).hasMatch();
+}
+
 MinecraftAccountPtr MinecraftAccount::createOffline(const QString& username)
 {
+    if (!isValidOfflineUsername(username)) {
+        qWarning() << "Rejected invalid offline username";
+        return nullptr;
+    }
     auto account = makeShared<MinecraftAccount>();
     account->data.type = AccountType::Offline;
     account->data.yggdrasilToken.token = "0";
@@ -93,7 +103,7 @@ MinecraftAccountPtr MinecraftAccount::createOffline(const QString& username)
 
 void MinecraftAccount::setOfflineUsername(const QString& username)
 {
-    if (data.type != AccountType::Offline || username.isEmpty()) {
+    if (data.type != AccountType::Offline || !isValidOfflineUsername(username)) {
         return;
     }
     data.yggdrasilToken.extra["userName"] = username;

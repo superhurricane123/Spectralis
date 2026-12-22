@@ -36,6 +36,9 @@ ChooseOfflineNameDialog::ChooseOfflineNameDialog(const QString& message, QWidget
     const QRegularExpression usernameRegExp("^[A-Za-z0-9_]{3,16}$");
     m_usernameValidator = new QRegularExpressionValidator(usernameRegExp, this);
     ui->usernameTextBox->setValidator(m_usernameValidator);
+    ui->allowInvalidUsernames->setChecked(false);
+    ui->allowInvalidUsernames->setEnabled(false);
+    ui->allowInvalidUsernames->setVisible(false);
 
     connect(ui->buttonBox, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(ui->buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
@@ -57,10 +60,9 @@ void ChooseOfflineNameDialog::setUsername(const QString& username) const
     updateAcceptAllowed(username);
 }
 
-void ChooseOfflineNameDialog::updateAcceptAllowed(const QString& username) const
+void ChooseOfflineNameDialog::updateAcceptAllowed(const QString& /*username*/) const
 {
-    const bool allowed = ui->allowInvalidUsernames->isChecked() ? !username.isEmpty() : ui->usernameTextBox->hasAcceptableInput();
-    ui->buttonBox->button(QDialogButtonBox::Ok)->setEnabled(allowed);
+    ui->buttonBox->button(QDialogButtonBox::Ok)->setEnabled(ui->usernameTextBox->hasAcceptableInput());
 }
 
 void ChooseOfflineNameDialog::on_usernameTextBox_textEdited(const QString& newText) const
@@ -68,8 +70,9 @@ void ChooseOfflineNameDialog::on_usernameTextBox_textEdited(const QString& newTe
     updateAcceptAllowed(newText);
 }
 
-void ChooseOfflineNameDialog::on_allowInvalidUsernames_checkStateChanged(const Qt::CheckState checkState) const
+void ChooseOfflineNameDialog::on_allowInvalidUsernames_checkStateChanged(const Qt::CheckState /*checkState*/) const
 {
-    ui->usernameTextBox->setValidator(checkState == Qt::Checked ? nullptr : m_usernameValidator);
+    ui->allowInvalidUsernames->setChecked(false);
+    ui->usernameTextBox->setValidator(m_usernameValidator);
     updateAcceptAllowed(getUsername());
 }
