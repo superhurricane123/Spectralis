@@ -61,6 +61,7 @@ InstanceWindow::InstanceWindow(MinecraftInstance* instance, QWidget* parent) : Q
     {
         setWindowIcon(icon);
         setWindowTitle(windowTitle);
+        setMinimumSize(760, 540);
     }
 
     // Add page container
@@ -76,7 +77,8 @@ InstanceWindow::InstanceWindow(MinecraftInstance* instance, QWidget* parent) : Q
     {
         auto horizontalLayout = new QHBoxLayout(this);
         horizontalLayout->setObjectName(QStringLiteral("horizontalLayout"));
-        horizontalLayout->setContentsMargins(0, 0, 6, 6);
+        horizontalLayout->setContentsMargins(10, 6, 12, 10);
+        horizontalLayout->setSpacing(8);
 
         auto btnHelp = new QPushButton(this);
         btnHelp->setText(tr("Help"));
@@ -88,9 +90,12 @@ InstanceWindow::InstanceWindow(MinecraftInstance* instance, QWidget* parent) : Q
 
         m_launchButton = new QToolButton(this);
         m_launchButton->setText(tr("&Launch"));
+        m_launchButton->setIcon(QIcon::fromTheme(QStringLiteral("play")));
+        m_launchButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
         m_launchButton->setToolTip(tr("Launch the instance"));
         m_launchButton->setPopupMode(QToolButton::MenuButtonPopup);
-        m_launchButton->setMinimumWidth(80);  // HACK!!
+        m_launchButton->setProperty("accent", true);
+        m_launchButton->setMinimumWidth(96);
         horizontalLayout->addWidget(m_launchButton);
         connect(m_launchButton, &QPushButton::clicked, this, [this] { APPLICATION->launch(m_instance); });
 
@@ -104,6 +109,7 @@ InstanceWindow::InstanceWindow(MinecraftInstance* instance, QWidget* parent) : Q
 
         m_killButton = new QPushButton(this);
         m_killButton->setText(tr("&Kill"));
+        m_killButton->setProperty("danger", true);
         m_killButton->setToolTip(tr("Kill the running instance"));
         m_killButton->setShortcut(QKeySequence(tr("Ctrl+K")));
         horizontalLayout->addWidget(m_killButton);

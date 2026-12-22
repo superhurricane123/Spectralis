@@ -48,6 +48,7 @@
 #include <QScrollBar>
 #include <QtMath>
 
+#include "InstanceDelegate.h"
 #include "VisualGroup.h"
 #include "ui/themes/CatPainter.h"
 #include "ui/themes/ThemeManager.h"
@@ -61,6 +62,8 @@ InstanceView::InstanceView(QWidget* parent) : QAbstractItemView(parent)
     setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     setAcceptDrops(true);
     setAutoScroll(true);
+    setMouseTracking(true);
+    viewport()->setMouseTracking(true);
     setPaintCat(APPLICATION->settings()->get("TheCat").toBool());
     connect(verticalScrollBar(), &QScrollBar::valueChanged, viewport(), QOverload<>::of(&QWidget::update));
     connect(horizontalScrollBar(), &QScrollBar::valueChanged, viewport(), QOverload<>::of(&QWidget::update));
@@ -247,7 +250,7 @@ QString InstanceView::groupNameAt(const QPoint& point)
 
 int InstanceView::calculateItemsPerRow() const
 {
-    return qFloor((qreal)(contentWidth()) / (qreal)(itemWidth() + m_spacing));
+    return qMax(1, qFloor((qreal)(contentWidth() + m_spacing) / (qreal)(itemWidth() + m_spacing)));
 }
 
 int InstanceView::contentWidth() const
@@ -272,6 +275,14 @@ void InstanceView::mousePressEvent(QMouseEvent* event)
     m_pressedIndex = index;
     m_pressedAlreadySelected = selectionModel()->isSelected(m_pressedIndex);
     m_pressedPosition = geometryPos;
+    m_pressedOnPlayButton = false;
+
+    if (event->button() == Qt::LeftButton && index.isValid()) {
+        const QRect cardRect = visualRect(index);
+        if (ListViewDelegate::playButtonRect(cardRect).contains(visualPos)) {
+            m_pressedOnPlayButton = true;
+        }
+    }
 
     if (event->button() == Qt::LeftButton) {
         VisualGroup::HitResults hitResult;
@@ -313,6 +324,30 @@ void InstanceView::mouseMoveEvent(QMouseEvent* event)
     QPoint topLeft;
     QPoint visualPos = event->pos();
     QPoint geometryPos = event->pos() + offset();
+
+    if (event->buttons() == Qt::NoButton) {
+        const QModelIndex hovered = indexAt(visualPos);
+        if (hovered != m_hoveredIndex) {
+            const QModelIndex oldHover = m_hoveredIndex;
+            m_hoveredIndex = hovered;
+            if (oldHover.isValid()) {
+                viewport()->update(visualRect(oldHover));
+            }
+            if (m_hoveredIndex.isValid()) {
+                viewport()->update(visualRect(m_hoveredIndex));
+            }
+        }
+        if (hovered.isValid() && ListViewDelegate::playButtonRect(visualRect(hovered)).contains(visualPos)) {
+            viewport()->setCursor(Qt::PointingHandCursor);
+        } else {
+            viewport()->unsetCursor();
+        }
+        return;
+    }
+
+    if (m_pressedOnPlayButton) {
+        return;
+    }
 
     if (state() == ExpandingState || state() == CollapsingState) {
         return;
@@ -391,6 +426,15 @@ void InstanceView::mouseReleaseEvent(QMouseEvent* event)
 
     setState(NoState);
 
+    if (m_pressedOnPlayButton) {
+        m_pressedOnPlayButton = false;
+        if (event->button() == Qt::LeftButton && index == m_pressedIndex && index.isValid() &&
+            ListViewDelegate::playButtonRect(visualRect(index)).contains(visualPos)) {
+            emit quickActionRequested(index);
+            return;
+        }
+    }
+
     if (index == m_pressedIndex && index.isValid()) {
         if (event->button() == Qt::LeftButton) {
             emit clicked(index);
@@ -429,6 +473,17 @@ void InstanceView::mouseDoubleClickEvent(QMouseEvent* event)
     }
 }
 
+void InstanceView::leaveEvent(QEvent* event)
+{
+    if (m_hoveredIndex.isValid()) {
+        const QModelIndex oldHover = m_hoveredIndex;
+        m_hoveredIndex = QModelIndex();
+        viewport()->update(visualRect(oldHover));
+    }
+    viewport()->unsetCursor();
+    QAbstractItemView::leaveEvent(event);
+}
+
 void InstanceView::setPaintCat(bool visible)
 {
     if (m_cat) {
@@ -458,41 +513,28 @@ void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)
 
     if (model()->rowCount() == 0) {
         painter.save();
-        QString emptyString = tr("Welcome!") + "\n" + tr("Click \"Add Instance\" to get started.");
-
-        // calculate the rect for the overlay
         painter.setRenderHint(QPainter::Antialiasing, true);
-        QFont font("sans", 20);
-        font.setBold(true);
 
-        QRect bounds = viewport()->geometry();
-        bounds.moveTop(0);
-        auto innerBounds = bounds;
-        innerBounds.adjust(10, 10, -10, -10);
+        const QRect bounds = viewport()->rect();
+        const QRect cardRect(bounds.center().x() - 210, bounds.center().y() - 62, 420, 124);
+        if (event->rect().intersects(cardRect)) {
+            painter.setBrush(QColor(0x1C, 0x1F, 0x24));
+            painter.setPen(QPen(QColor(0x33, 0x37, 0x40), 1.0));
+            painter.drawRoundedRect(cardRect, 14.0, 14.0);
 
-        QColor background = QApplication::palette().color(QPalette::WindowText);
-        QColor foreground = QApplication::palette().color(QPalette::Base);
-        foreground.setAlpha(190);
-        painter.setFont(font);
-        auto fontMetrics = painter.fontMetrics();
-        auto textRect = fontMetrics.boundingRect(innerBounds, Qt::AlignHCenter | Qt::TextWordWrap, emptyString);
-        textRect.moveCenter(bounds.center());
+            QFont titleFont = QApplication::font();
+            titleFont.setPointSizeF(titleFont.pointSizeF() + 5.0);
+            titleFont.setWeight(QFont::Bold);
+            painter.setFont(titleFont);
+            painter.setPen(QColor(0xEC, 0xF0, 0xF1));
+            painter.drawText(cardRect.adjusted(20, 22, -20, -64), Qt::AlignCenter, tr("No Instances Yet"));
 
-        auto wrapRect = textRect;
-        wrapRect.adjust(-10, -10, 10, 10);
-
-        // check if we are allowed to draw in our area
-        if (!event->rect().intersects(wrapRect)) {
-            return;
+            QFont subFont = QApplication::font();
+            painter.setFont(subFont);
+            painter.setPen(QColor(0x9B, 0xA3, 0xB0));
+            painter.drawText(cardRect.adjusted(24, 60, -24, -18), Qt::AlignCenter | Qt::TextWordWrap,
+                             tr("Click \"Add Instance\" above to create a new profile or install a modpack."));
         }
-
-        painter.setBrush(QBrush(background));
-        painter.setPen(foreground);
-        painter.drawRoundedRect(wrapRect, 5.0, 5.0);
-
-        painter.setPen(foreground);
-        painter.setFont(font);
-        painter.drawText(textRect, Qt::AlignHCenter | Qt::TextWordWrap, emptyString);
 
         painter.restore();
         return;
@@ -527,6 +569,11 @@ void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)
             option.state &= ~QStyle::State_Selected;
         }
         option.state |= (index == currentIndex()) ? QStyle::State_HasFocus : QStyle::State_None;
+        if (index == m_hoveredIndex) {
+            option.state |= QStyle::State_MouseOver;
+        } else {
+            option.state &= ~QStyle::State_MouseOver;
+        }
         if (!(flags & Qt::ItemIsEnabled)) {
             option.state &= ~QStyle::State_Enabled;
         }

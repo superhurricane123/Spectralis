@@ -198,6 +198,26 @@ QToolButton:disabled {
     color: #6B7280;
 }
 
+QToolButton[accent="true"] {
+    background-color: #1BD96A;
+    color: #0D1116;
+    border: 1px solid #1BD96A;
+    font-weight: 700;
+    padding: 6px 12px;
+}
+
+QToolButton[accent="true"]:hover {
+    background-color: #16C45E;
+    border-color: #16C45E;
+    color: #0D1116;
+}
+
+QToolButton[accent="true"]:pressed {
+    background-color: #12A850;
+    border-color: #12A850;
+    color: #0D1116;
+}
+
 QToolButton[popupMode="1"] {
     padding-right: 18px;
 }
@@ -724,3 +744,128 @@ PageContainer QListView::item:selected {
     color: #1BD96A;
     font-weight: 600;
 }
+
+/* ==========================================================================
+   Spectralis Modern Shell (Sidebar, Top Bar, Contextual Action Bar)
+   ========================================================================== */
+QFrame#spectralisSidebar {
+    background-color: #1C1F24;
+    border: none;
+    border-right: 1px solid #2A2E36;
+}
+
+QFrame#sidebarDivider {
+    background-color: #2A2E36;
+    border: none;
+    margin: 4px 6px;
+}
+
+QToolButton#sidebarNavBtn {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    padding: 8px;
+}
+
+QToolButton#sidebarNavBtn:hover {
+    background-color: #26292F;
+    border-color: #333740;
+}
+
+QToolButton#sidebarNavBtn:checked {
+    background-color: #1F352A;
+    border: 1px solid #1BD96A;
+}
+
+QToolButton#sidebarAccountBtn {
+    background-color: #26292F;
+    border: 1px solid #333740;
+    border-radius: 12px;
+    padding: 4px;
+}
+
+QToolButton#sidebarAccountBtn:hover {
+    background-color: #30343C;
+    border-color: #1BD96A;
+}
+
+QLabel#sidebarAccountLabel {
+    color: #9BA3B0;
+    font-size: 10px;
+}
+
+QWidget#spectralisContentArea {
+    background-color: #16181C;
+}
+
+QFrame#spectralisTopBar {
+    background-color: #16181C;
+    border: none;
+    border-bottom: 1px solid #2A2E36;
+}
+
+QLabel#libraryTitleLabel {
+    font-size: 18px;
+    font-weight: 700;
+    color: #ECF0F1;
+}
+
+QLabel#instanceCountPill {
+    background-color: #26292F;
+    color: #9BA3B0;
+    border: 1px solid #333740;
+    border-radius: 10px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+QLineEdit#spectralisSearchEdit {
+    background-color: #1C1F24;
+    border: 1px solid #333740;
+    border-radius: 10px;
+    padding: 6px 12px;
+}
+
+QLineEdit#spectralisSearchEdit:focus {
+    background-color: #22262C;
+    border: 1px solid #1BD96A;
+}
+
+QFrame#spectralisContextBar {
+    background-color: #1C1F24;
+    border: none;
+    border-top: 1px solid #2A2E36;
+}
+
+QLabel#ctxInstanceName {
+    font-size: 13px;
+    font-weight: 600;
+    color: #ECF0F1;
+}
+
+QLabel#ctxInstanceSub {
+    font-size: 11px;
+    color: #9BA3B0;
+}
+
+QToolButton#ctxMoreButton,
+QToolButton#ctxLaunchMenuButton {
+    background-color: #26292F;
+    border: 1px solid #333740;
+    border-radius: 8px;
+    padding: 6px 10px;
+    color: #ECF0F1;
+}
+
+QToolButton#ctxMoreButton:hover,
+QToolButton#ctxLaunchMenuButton:hover {
+    background-color: #30343C;
+    border-color: #424854;
+}
+
+InstanceView {
+    background-color: #16181C;
+    border: none;
+}
+

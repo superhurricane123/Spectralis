@@ -30,6 +30,40 @@ InstanceProxyModel::InstanceProxyModel(QObject* parent) : QSortFilterProxyModel(
     m_naturalSort.setLocale(QLocale::system());
 }
 
+void InstanceProxyModel::setSearchFilter(const QString& text)
+{
+    const QString trimmed = text.trimmed();
+    if (m_searchFilter == trimmed) {
+        return;
+    }
+    m_searchFilter = trimmed;
+    invalidateFilter();
+}
+
+bool InstanceProxyModel::filterAcceptsRow(int sourceRow, const QModelIndex& sourceParent) const
+{
+    if (m_searchFilter.isEmpty()) {
+        return true;
+    }
+    const QModelIndex idx = sourceModel()->index(sourceRow, 0, sourceParent);
+    if (!idx.isValid()) {
+        return false;
+    }
+    const QString name = idx.data(Qt::DisplayRole).toString();
+    if (name.contains(m_searchFilter, Qt::CaseInsensitive)) {
+        return true;
+    }
+    const QString group = idx.data(InstanceViewRoles::GroupRole).toString();
+    if (group.contains(m_searchFilter, Qt::CaseInsensitive)) {
+        return true;
+    }
+    auto* inst = static_cast<BaseInstance*>(idx.internalPointer());
+    if (inst && inst->getStatusbarDescription().contains(m_searchFilter, Qt::CaseInsensitive)) {
+        return true;
+    }
+    return false;
+}
+
 QVariant InstanceProxyModel::data(const QModelIndex& index, int role) const
 {
     QVariant data = QSortFilterProxyModel::data(index, role);

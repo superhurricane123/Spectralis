@@ -55,22 +55,27 @@
 #include <QActionGroup>
 #include <QApplication>
 #include <QButtonGroup>
+#include <QComboBox>
 #include <QFileDialog>
+#include <QFrame>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QInputDialog>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMainWindow>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QProgressDialog>
+#include <QPushButton>
 #include <QShortcut>
 #include <QStatusBar>
 #include <QTextEdit>
 #include <QToolBar>
 #include <QToolButton>
+#include <QVBoxLayout>
 #include <QWidget>
 #include <QWidgetAction>
 #include <memory>
@@ -331,7 +336,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         view->setSourceOfGroupCollapseStatus(
             [](const QString& groupName) -> bool { return APPLICATION->instances()->isGroupCollapsed(groupName); });
         connect(view, &InstanceView::groupStateChanged, APPLICATION->instances(), &InstanceList::on_GroupStateChanged);
-        ui->horizontalLayout->addWidget(view);
+
+        setupModernShell();
     }
     // The cat background
     {
@@ -359,6 +365,21 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     }
     // start instance when double-clicked
     connect(view, &InstanceView::activated, this, &MainWindow::instanceActivated);
+
+    // quick Play/Stop button on instance card
+    connect(view, &InstanceView::quickActionRequested, this, [](const QModelIndex& index) {
+        if (!index.isValid()) {
+            return;
+        }
+        const QString id = index.data(InstanceList::InstanceIDRole).toString();
+        if (auto* inst = APPLICATION->instances()->getInstanceById(id)) {
+            if (inst->isRunning()) {
+                APPLICATION->kill(inst);
+            } else {
+                APPLICATION->launch(inst);
+            }
+        }
+    });
 
     // track the selection -- update the instance toolbar
     connect(view->selectionModel(), &QItemSelectionModel::currentChanged, this, &MainWindow::instanceChanged);
@@ -423,11 +444,384 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     connect(ui->actionUndoTrashInstance, &QAction::triggered, this, &MainWindow::undoTrashInstance);
 
     setSelectedInstanceById(APPLICATION->settings()->get("SelectedInstance").toString());
+    applyModernShellLayout();
+    updateInstanceCount();
+    updateSidebarAccount();
+    updateContextBar();
 
     // removing this looks stupid
     view->setFocus();
 
     retranslateUi();
+}
+
+void MainWindow::applyModernShellLayout()
+{
+    ui->mainToolBar->hide();
+    ui->newsToolBar->hide();
+    ui->instanceToolBar->hide();
+    if (!APPLICATION->settings()->get("MenuBarInsteadOfToolBar").toBool()) {
+        ui->menuBar->hide();
+    }
+}
+
+void MainWindow::setupModernShell()
+{
+    // 1. Left Vertical Navigation Rail (Modrinth App style)
+    m_sidebar = new QFrame(ui->centralWidget);
+    m_sidebar->setObjectName(QStringLiteral("spectralisSidebar"));
+    m_sidebar->setFixedWidth(72);
+
+    auto* sideLayout = new QVBoxLayout(m_sidebar);
+    sideLayout->setContentsMargins(10, 14, 10, 12);
+    sideLayout->setSpacing(8);
+    sideLayout->setAlignment(Qt::AlignHCenter);
+
+    auto* logoLabel = new QLabel(m_sidebar);
+    logoLabel->setObjectName(QStringLiteral("sidebarLogo"));
+    logoLabel->setPixmap(APPLICATION->logo().pixmap(36, 36));
+    logoLabel->setFixedSize(44, 44);
+    logoLabel->setAlignment(Qt::AlignCenter);
+    logoLabel->setToolTip(BuildConfig.LAUNCHER_DISPLAYNAME);
+    sideLayout->addWidget(logoLabel, 0, Qt::AlignHCenter);
+
+    auto* topDivider = new QFrame(m_sidebar);
+    topDivider->setObjectName(QStringLiteral("sidebarDivider"));
+    topDivider->setFrameShape(QFrame::HLine);
+    topDivider->setFixedHeight(1);
+    sideLayout->addWidget(topDivider);
+
+    auto makeNavBtn = [this](const QString& iconName, const QString& tip, bool checkable = false) {
+        auto* btn = new QToolButton(m_sidebar);
+        btn->setObjectName(QStringLiteral("sidebarNavBtn"));
+        btn->setIcon(QIcon::fromTheme(iconName));
+        btn->setIconSize(QSize(22, 22));
+        btn->setFixedSize(46, 46);
+        btn->setToolTip(tip);
+        btn->setCheckable(checkable);
+        btn->setCursor(Qt::PointingHandCursor);
+        btn->setFocusPolicy(Qt::NoFocus);
+        return btn;
+    };
+
+    m_navHomeBtn = makeNavBtn(QStringLiteral("home"), tr("Library"), true);
+    m_navHomeBtn->setChecked(true);
+    connect(m_navHomeBtn, &QToolButton::clicked, this, [this] {
+        m_navHomeBtn->setChecked(true);
+        if (m_searchEdit && !m_searchEdit->text().isEmpty()) {
+            m_searchEdit->clear();
+        }
+        view->setFocus();
+    });
+    sideLayout->addWidget(m_navHomeBtn, 0, Qt::AlignHCenter);
+
+    m_navAddBtn = makeNavBtn(QStringLiteral("plus"), tr("Add Instance"));
+    connect(m_navAddBtn, &QToolButton::clicked, ui->actionAddInstance, &QAction::trigger);
+    sideLayout->addWidget(m_navAddBtn, 0, Qt::AlignHCenter);
+
+    m_navFoldersBtn = makeNavBtn(QStringLiteral("viewfolder"), tr("Folders"));
+    m_navFoldersBtn->setMenu(ui->foldersMenu);
+    m_navFoldersBtn->setPopupMode(QToolButton::InstantPopup);
+    sideLayout->addWidget(m_navFoldersBtn, 0, Qt::AlignHCenter);
+
+    m_navSettingsBtn = makeNavBtn(QStringLiteral("settings"), tr("Settings"));
+    connect(m_navSettingsBtn, &QToolButton::clicked, ui->actionSettings, &QAction::trigger);
+    sideLayout->addWidget(m_navSettingsBtn, 0, Qt::AlignHCenter);
+
+    m_navMoreBtn = makeNavBtn(QStringLiteral("about"), tr("More & Help"));
+    m_navMoreMenu = new QMenu(this);
+    m_navMoreMenu->addAction(ui->actionChangeTheme);
+    m_navMoreMenu->addAction(ui->actionUndoTrashInstance);
+    m_navMoreMenu->addAction(ui->actionViewLog);
+    m_navMoreMenu->addAction(ui->actionClearMetadata);
+    m_navMoreMenu->addSeparator();
+    m_navMoreMenu->addAction(ui->actionCAT);
+    m_navMoreMenu->addAction(ui->actionToggleStatusBar);
+    m_navMoreMenu->addAction(ui->instanceToolBar->toggleViewAction());
+    m_navMoreMenu->addSeparator();
+    if (APPLICATION->updaterEnabled()) {
+        m_navMoreMenu->addAction(ui->actionCheckUpdate);
+    }
+    m_navMoreMenu->addAction(ui->actionReportBug);
+    m_navMoreMenu->addAction(ui->actionOpenWiki);
+    m_navMoreMenu->addAction(ui->actionAbout);
+    m_navMoreBtn->setMenu(m_navMoreMenu);
+    m_navMoreBtn->setPopupMode(QToolButton::InstantPopup);
+    sideLayout->addWidget(m_navMoreBtn, 0, Qt::AlignHCenter);
+
+    sideLayout->addStretch(1);
+
+    auto* bottomDivider = new QFrame(m_sidebar);
+    bottomDivider->setObjectName(QStringLiteral("sidebarDivider"));
+    bottomDivider->setFrameShape(QFrame::HLine);
+    bottomDivider->setFixedHeight(1);
+    sideLayout->addWidget(bottomDivider);
+
+    m_navAccountBtn = new QToolButton(m_sidebar);
+    m_navAccountBtn->setObjectName(QStringLiteral("sidebarAccountBtn"));
+    m_navAccountBtn->setIcon(QIcon::fromTheme(QStringLiteral("noaccount")));
+    m_navAccountBtn->setIconSize(QSize(28, 28));
+    m_navAccountBtn->setFixedSize(46, 46);
+    m_navAccountBtn->setPopupMode(QToolButton::InstantPopup);
+    m_navAccountBtn->setCursor(Qt::PointingHandCursor);
+    m_navAccountBtn->setFocusPolicy(Qt::NoFocus);
+    m_navAccountBtn->setToolTip(tr("Accounts"));
+    sideLayout->addWidget(m_navAccountBtn, 0, Qt::AlignHCenter);
+
+    m_navAccountLabel = new QLabel(tr("Account"), m_sidebar);
+    m_navAccountLabel->setObjectName(QStringLiteral("sidebarAccountLabel"));
+    m_navAccountLabel->setAlignment(Qt::AlignCenter);
+    m_navAccountLabel->setMaximumWidth(62);
+    sideLayout->addWidget(m_navAccountLabel, 0, Qt::AlignHCenter);
+
+    ui->horizontalLayout->addWidget(m_sidebar);
+
+    // 2. Main Content Column (Top Bar + Instance Grid + Contextual Selection Bar)
+    auto* contentContainer = new QWidget(ui->centralWidget);
+    contentContainer->setObjectName(QStringLiteral("spectralisContentArea"));
+    auto* contentLayout = new QVBoxLayout(contentContainer);
+    contentLayout->setContentsMargins(0, 0, 0, 0);
+    contentLayout->setSpacing(0);
+
+    // 2a. Compact Top Bar
+    m_topBar = new QFrame(contentContainer);
+    m_topBar->setObjectName(QStringLiteral("spectralisTopBar"));
+    m_topBar->setFixedHeight(60);
+
+    auto* topLayout = new QHBoxLayout(m_topBar);
+    topLayout->setContentsMargins(20, 10, 20, 10);
+    topLayout->setSpacing(12);
+
+    m_libraryTitleLabel = new QLabel(tr("Library"), m_topBar);
+    m_libraryTitleLabel->setObjectName(QStringLiteral("libraryTitleLabel"));
+    topLayout->addWidget(m_libraryTitleLabel);
+
+    m_instanceCountLabel = new QLabel(QStringLiteral("0"), m_topBar);
+    m_instanceCountLabel->setObjectName(QStringLiteral("instanceCountPill"));
+    topLayout->addWidget(m_instanceCountLabel);
+
+    topLayout->addSpacing(8);
+
+    m_searchEdit = new QLineEdit(m_topBar);
+    m_searchEdit->setObjectName(QStringLiteral("spectralisSearchEdit"));
+    m_searchEdit->setPlaceholderText(tr("Search instances..."));
+    m_searchEdit->setClearButtonEnabled(true);
+    m_searchEdit->setMinimumWidth(200);
+    m_searchEdit->setMaximumWidth(420);
+    m_searchEdit->addAction(QIcon::fromTheme(QStringLiteral("search")), QLineEdit::LeadingPosition);
+    connect(m_searchEdit, &QLineEdit::textChanged, this, [this](const QString& text) {
+        proxymodel->setSearchFilter(text);
+        updateInstanceCount();
+    });
+    topLayout->addWidget(m_searchEdit, 1);
+
+    topLayout->addStretch(1);
+
+    m_sortCombo = new QComboBox(m_topBar);
+    m_sortCombo->setObjectName(QStringLiteral("spectralisSortCombo"));
+    m_sortCombo->addItem(tr("Sort: Name"), QStringLiteral("Name"));
+    m_sortCombo->addItem(tr("Sort: Last Played"), QStringLiteral("LastLaunch"));
+    m_sortCombo->addItem(tr("Sort: Playtime"), QStringLiteral("Playtime"));
+    m_sortCombo->setMinimumWidth(145);
+    syncSortComboFromSettings();
+    connect(m_sortCombo, &QComboBox::currentIndexChanged, this, [this](int idx) {
+        if (idx < 0) {
+            return;
+        }
+        const QString mode = m_sortCombo->itemData(idx).toString();
+        APPLICATION->settings()->set("InstSortMode", mode);
+        proxymodel->invalidate();
+        proxymodel->sort(0);
+    });
+    topLayout->addWidget(m_sortCombo);
+
+    m_topAddBtn = new QPushButton(QIcon::fromTheme(QStringLiteral("plus")), tr("Add Instance"), m_topBar);
+    m_topAddBtn->setObjectName(QStringLiteral("topAddButton"));
+    m_topAddBtn->setProperty("accent", true);
+    m_topAddBtn->setCursor(Qt::PointingHandCursor);
+    connect(m_topAddBtn, &QPushButton::clicked, ui->actionAddInstance, &QAction::trigger);
+    topLayout->addWidget(m_topAddBtn);
+
+    contentLayout->addWidget(m_topBar);
+
+    // 2b. Instance Grid Container
+    auto* viewWrapper = new QWidget(contentContainer);
+    auto* viewLayout = new QVBoxLayout(viewWrapper);
+    viewLayout->setContentsMargins(16, 12, 16, 12);
+    viewLayout->setSpacing(0);
+    viewLayout->addWidget(view);
+    contentLayout->addWidget(viewWrapper, 1);
+
+    // 2c. Contextual Bottom Action Bar (visible when an instance is selected)
+    m_contextBar = new QFrame(contentContainer);
+    m_contextBar->setObjectName(QStringLiteral("spectralisContextBar"));
+    m_contextBar->setFixedHeight(60);
+
+    auto* ctxLayout = new QHBoxLayout(m_contextBar);
+    ctxLayout->setContentsMargins(20, 8, 20, 8);
+    ctxLayout->setSpacing(10);
+
+    m_ctxIconLabel = new QLabel(m_contextBar);
+    m_ctxIconLabel->setFixedSize(34, 34);
+    m_ctxIconLabel->setScaledContents(true);
+    ctxLayout->addWidget(m_ctxIconLabel);
+
+    auto* ctxInfoLayout = new QVBoxLayout();
+    ctxInfoLayout->setContentsMargins(0, 0, 0, 0);
+    ctxInfoLayout->setSpacing(1);
+
+    m_ctxNameLabel = new QLabel(m_contextBar);
+    m_ctxNameLabel->setObjectName(QStringLiteral("ctxInstanceName"));
+    ctxInfoLayout->addWidget(m_ctxNameLabel);
+
+    m_ctxSubLabel = new QLabel(m_contextBar);
+    m_ctxSubLabel->setObjectName(QStringLiteral("ctxInstanceSub"));
+    m_ctxSubLabel->setProperty("muted", true);
+    ctxInfoLayout->addWidget(m_ctxSubLabel);
+
+    ctxLayout->addLayout(ctxInfoLayout, 1);
+
+    m_ctxEditBtn = new QPushButton(QIcon::fromTheme(QStringLiteral("instance-settings")), tr("Edit"), m_contextBar);
+    m_ctxEditBtn->setCursor(Qt::PointingHandCursor);
+    connect(m_ctxEditBtn, &QPushButton::clicked, ui->actionEditInstance, &QAction::trigger);
+    ctxLayout->addWidget(m_ctxEditBtn);
+
+    m_ctxFolderBtn = new QPushButton(QIcon::fromTheme(QStringLiteral("viewfolder")), tr("Folder"), m_contextBar);
+    m_ctxFolderBtn->setCursor(Qt::PointingHandCursor);
+    connect(m_ctxFolderBtn, &QPushButton::clicked, ui->actionViewSelectedInstFolder, &QAction::trigger);
+    ctxLayout->addWidget(m_ctxFolderBtn);
+
+    m_ctxMoreBtn = new QToolButton(m_contextBar);
+    m_ctxMoreBtn->setObjectName(QStringLiteral("ctxMoreButton"));
+    m_ctxMoreBtn->setText(tr("More"));
+    m_ctxMoreBtn->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    m_ctxMoreBtn->setPopupMode(QToolButton::InstantPopup);
+    m_ctxMoreBtn->setCursor(Qt::PointingHandCursor);
+    m_ctxMoreMenu = new QMenu(this);
+    m_ctxMoreMenu->addAction(ui->actionCopyInstance);
+    m_ctxMoreMenu->addAction(ui->actionExportInstance);
+    m_ctxMoreMenu->addAction(ui->actionChangeInstGroup);
+    m_ctxMoreMenu->addAction(ui->actionRenameInstance);
+    m_ctxMoreMenu->addAction(ui->actionChangeInstIcon);
+    m_ctxMoreMenu->addAction(ui->actionCreateInstanceShortcut);
+    m_ctxMoreMenu->addSeparator();
+    m_ctxMoreMenu->addAction(ui->actionDeleteInstance);
+    m_ctxMoreBtn->setMenu(m_ctxMoreMenu);
+    ctxLayout->addWidget(m_ctxMoreBtn);
+
+    m_ctxLaunchBtn = new QPushButton(QIcon::fromTheme(QStringLiteral("play")), tr("Play"), m_contextBar);
+    m_ctxLaunchBtn->setObjectName(QStringLiteral("ctxPlayButton"));
+    m_ctxLaunchBtn->setProperty("accent", true);
+    m_ctxLaunchBtn->setMinimumWidth(104);
+    m_ctxLaunchBtn->setCursor(Qt::PointingHandCursor);
+    connect(m_ctxLaunchBtn, &QPushButton::clicked, this, [this] {
+        if (!m_selectedInstance) {
+            return;
+        }
+        if (m_selectedInstance->isRunning()) {
+            on_actionKillInstance_triggered();
+        } else {
+            on_actionLaunchInstance_triggered();
+        }
+    });
+    ctxLayout->addWidget(m_ctxLaunchBtn);
+
+    m_ctxLaunchMenuBtn = new QToolButton(m_contextBar);
+    m_ctxLaunchMenuBtn->setObjectName(QStringLiteral("ctxLaunchMenuButton"));
+    m_ctxLaunchMenuBtn->setArrowType(Qt::DownArrow);
+    m_ctxLaunchMenuBtn->setFixedSize(28, 34);
+    m_ctxLaunchMenuBtn->setPopupMode(QToolButton::InstantPopup);
+    m_ctxLaunchMenuBtn->setToolTip(tr("Launch options"));
+    m_ctxLaunchMenuBtn->setCursor(Qt::PointingHandCursor);
+    ctxLayout->addWidget(m_ctxLaunchMenuBtn);
+
+    m_contextBar->setVisible(false);
+    contentLayout->addWidget(m_contextBar);
+
+    ui->horizontalLayout->addWidget(contentContainer, 1);
+
+    // Keep instance count synced with model changes
+    connect(proxymodel, &QAbstractItemModel::rowsInserted, this, [this] { updateInstanceCount(); });
+    connect(proxymodel, &QAbstractItemModel::rowsRemoved, this, [this] { updateInstanceCount(); });
+    connect(proxymodel, &QAbstractItemModel::modelReset, this, [this] { updateInstanceCount(); });
+}
+
+void MainWindow::syncSortComboFromSettings()
+{
+    if (!m_sortCombo) {
+        return;
+    }
+    const QString mode = APPLICATION->settings()->get("InstSortMode").toString();
+    const int idx = m_sortCombo->findData(mode);
+    QSignalBlocker blocker(m_sortCombo);
+    m_sortCombo->setCurrentIndex(idx >= 0 ? idx : 0);
+}
+
+void MainWindow::updateInstanceCount()
+{
+    if (!m_instanceCountLabel || !proxymodel) {
+        return;
+    }
+    m_instanceCountLabel->setText(QString::number(proxymodel->rowCount()));
+}
+
+void MainWindow::updateSidebarAccount()
+{
+    if (!m_navAccountBtn || !m_navAccountLabel) {
+        return;
+    }
+    m_navAccountBtn->setMenu(ui->actionAccountsButton->menu());
+
+    MinecraftAccountPtr account = APPLICATION->accounts()->defaultAccount();
+    if (account && !account->profileName().isEmpty()) {
+        auto face = account->getFace(28, 28);
+        m_navAccountBtn->setIcon(face.isNull() ? QIcon::fromTheme(QStringLiteral("accounts")) : QIcon(face));
+        const QString name = account->displayName();
+        const QString typeStr = account->accountType() == AccountType::Offline ? tr("Offline") : tr("Microsoft");
+        m_navAccountBtn->setToolTip(QString("%1 (%2)").arg(name, typeStr));
+        const QFontMetrics fm(m_navAccountLabel->font());
+        m_navAccountLabel->setText(fm.elidedText(name, Qt::ElideRight, 60));
+    } else {
+        m_navAccountBtn->setIcon(QIcon::fromTheme(QStringLiteral("noaccount")));
+        m_navAccountBtn->setToolTip(tr("No account selected — click to add or select an account"));
+        m_navAccountLabel->setText(tr("Sign in"));
+    }
+}
+
+void MainWindow::updateContextBar()
+{
+    if (!m_contextBar) {
+        return;
+    }
+    if (!m_selectedInstance) {
+        m_contextBar->setVisible(false);
+        return;
+    }
+
+    m_contextBar->setVisible(true);
+    m_ctxIconLabel->setPixmap(APPLICATION->icons()->getIcon(m_selectedInstance->iconKey()).pixmap(34, 34));
+    m_ctxNameLabel->setText(m_selectedInstance->name());
+    m_ctxSubLabel->setText(m_selectedInstance->getStatusbarDescription());
+
+    const bool running = m_selectedInstance->isRunning();
+    if (running) {
+        m_ctxLaunchBtn->setText(tr("Kill"));
+        m_ctxLaunchBtn->setIcon(QIcon::fromTheme(QStringLiteral("stop")));
+        m_ctxLaunchBtn->setProperty("accent", false);
+        m_ctxLaunchBtn->setProperty("danger", true);
+        m_ctxLaunchBtn->setEnabled(true);
+    } else {
+        m_ctxLaunchBtn->setText(tr("Play"));
+        m_ctxLaunchBtn->setIcon(QIcon::fromTheme(QStringLiteral("play")));
+        m_ctxLaunchBtn->setProperty("danger", false);
+        m_ctxLaunchBtn->setProperty("accent", true);
+        m_ctxLaunchBtn->setEnabled(m_selectedInstance->canLaunch());
+    }
+    m_ctxLaunchBtn->style()->unpolish(m_ctxLaunchBtn);
+    m_ctxLaunchBtn->style()->polish(m_ctxLaunchBtn);
+
+    m_ctxEditBtn->setEnabled(m_selectedInstance->canEdit());
+    m_ctxLaunchMenuBtn->setMenu(ui->actionLaunchInstance->menu());
 }
 
 // macOS always has a native menu bar, so these fixes are not applicable
@@ -594,7 +988,7 @@ void MainWindow::showInstanceContextMenu(const QPoint& pos)
 void MainWindow::updateMainToolBar()
 {
     ui->menuBar->setVisible(APPLICATION->settings()->get("MenuBarInsteadOfToolBar").toBool());
-    ui->mainToolBar->setVisible(ui->menuBar->isNativeMenuBar() || !APPLICATION->settings()->get("MenuBarInsteadOfToolBar").toBool());
+    ui->mainToolBar->setVisible(false);
 }
 
 void MainWindow::updateLaunchButton()
@@ -607,6 +1001,9 @@ void MainWindow::updateLaunchButton()
     if (m_selectedInstance)
         m_selectedInstance->populateLaunchMenu(launchMenu);
     ui->actionLaunchInstance->setMenu(launchMenu);
+    if (m_ctxLaunchMenuBtn) {
+        m_ctxLaunchMenuBtn->setMenu(launchMenu);
+    }
 }
 
 void MainWindow::updateThemeMenu()
@@ -767,12 +1164,14 @@ void MainWindow::defaultAccountChanged()
         } else {
             ui->actionAccountsButton->setIcon(face);
         }
+        updateSidebarAccount();
         return;
     }
 
     // Set the icon to the "no account" icon.
     ui->actionAccountsButton->setIcon(QIcon::fromTheme("noaccount"));
     ui->actionAccountsButton->setText(tr("Accounts"));
+    updateSidebarAccount();
 }
 
 bool MainWindow::eventFilter(QObject* obj, QEvent* ev)
@@ -1415,11 +1814,14 @@ void MainWindow::globalSettingsClosed()
 {
     proxymodel->invalidate();
     proxymodel->sort(0);
+    syncSortComboFromSettings();
     updateMainToolBar();
     updateLaunchButton();
     updateThemeMenu();
     updateStatusCenter();
     updateCatState();
+    updateSidebarAccount();
+    updateContextBar();
     // This needs to be done to prevent UI elements disappearing in the event the config is changed
     // but Prism Launcher exits abnormally, causing the window state to never be saved:
     APPLICATION->settings()->set("MainWindowState", QString::fromUtf8(saveState().toBase64()));
@@ -1725,6 +2127,7 @@ void MainWindow::instanceChanged(const QModelIndex& current, [[maybe_unused]] co
         updateInstanceToolIcon(m_selectedInstance->iconKey());
 
         updateLaunchButton();
+        updateContextBar();
 
         APPLICATION->settings()->set("SelectedInstance", m_selectedInstance->id());
 
@@ -1761,6 +2164,7 @@ void MainWindow::selectionBad()
     ui->instanceToolBar->setEnabled(false);
     setInstanceActionsEnabled(false);
     updateLaunchButton();
+    updateContextBar();
     m_nameLabel->setText(tr("No Instance Selected"));
     updateInstanceToolIcon("default");
 

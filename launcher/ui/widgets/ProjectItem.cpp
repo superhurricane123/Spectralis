@@ -1,157 +1,178 @@
 #include "ProjectItem.h"
 
 #include <QApplication>
-
-#include <QDebug>
+#include <QFontMetrics>
 #include <QIcon>
+#include <QMouseEvent>
 #include <QPainter>
+#include <QPainterPath>
+
 #include "Common.h"
 
 ProjectItemDelegate::ProjectItemDelegate(QWidget* parent) : QStyledItemDelegate(parent) {}
 
+QSize ProjectItemDelegate::sizeHint(const QStyleOptionViewItem& option, [[maybe_unused]] const QModelIndex& index) const
+{
+    QFont titleFont = option.font;
+    titleFont.setPointSizeF(titleFont.pointSizeF() + 1.5);
+    titleFont.setWeight(QFont::DemiBold);
+    const int titleH = QFontMetrics(titleFont).height();
+    const int descH = QFontMetrics(option.font).height();
+    const int needed = titleH + descH * 2 + 28;
+    return QSize(option.rect.width(), qMax(82, needed));
+}
+
 void ProjectItemDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const
 {
     painter->save();
+    painter->setRenderHint(QPainter::Antialiasing, true);
+    painter->setRenderHint(QPainter::SmoothPixmapTransform, true);
 
     QStyleOptionViewItem opt(option);
     initStyleOption(&opt, index);
 
-    auto isInstalled = index.data(UserDataTypes::INSTALLED).toBool();
-    auto isChecked = opt.checkState == Qt::Checked;
-    auto isSelected = option.state & QStyle::State_Selected;
+    const bool isInstalled = index.data(UserDataTypes::INSTALLED).toBool();
+    const bool isChecked = opt.checkState == Qt::Checked;
+    const bool isSelected = (option.state & QStyle::State_Selected);
+    const bool isHovered = (option.state & QStyle::State_MouseOver);
 
     const QStyle* style = opt.widget == nullptr ? QApplication::style() : opt.widget->style();
 
-    auto rect = opt.rect;
+    // Card outer bounds with vertical spacing between items
+    const QRect cardRect = opt.rect.adjusted(4, 3, -4, -3);
 
-    bool windows = style->objectName().startsWith("windows");
-
-    if (!windows)
-        style->drawPrimitive(QStyle::PE_PanelItemViewItem, &opt, painter, opt.widget);
+    QColor bgColor(0x1E, 0x21, 0x27);
+    QColor borderColor(0x2D, 0x31, 0x3A);
+    qreal borderWidth = 1.0;
 
     if (isSelected) {
-        if (windows)
-            painter->fillRect(rect, opt.palette.highlight());
-
-        painter->setPen(opt.palette.highlightedText().color());
+        bgColor = isHovered ? QColor(0x24, 0x33, 0x2C) : QColor(0x1F, 0x2C, 0x26);
+        borderColor = QColor(0x1B, 0xD9, 0x6A);
+        borderWidth = 1.5;
+    } else if (isChecked) {
+        bgColor = QColor(0x20, 0x29, 0x25);
+        borderColor = QColor(0x1B, 0xD9, 0x6A);
+    } else if (isHovered) {
+        bgColor = QColor(0x26, 0x2A, 0x32);
+        borderColor = QColor(0x41, 0x47, 0x54);
     }
+
+    QPainterPath cardPath;
+    cardPath.addRoundedRect(QRectF(cardRect), 10.0, 10.0);
+    painter->fillPath(cardPath, bgColor);
+    painter->setPen(QPen(borderColor, borderWidth));
+    painter->drawPath(cardPath);
+
+    QRect contentRect = cardRect.adjusted(10, 8, -12, -8);
 
     if (opt.features & QStyleOptionViewItem::HasCheckIndicator) {
         QStyleOptionViewItem checkboxOpt = makeCheckboxStyleOption(opt, style);
         style->drawPrimitive(QStyle::PE_IndicatorItemViewItemCheck, &checkboxOpt, painter, opt.widget);
-
-        rect.setX(checkboxOpt.rect.right());
+        contentRect.setLeft(checkboxOpt.rect.right() + 10);
     }
 
     if (!isSelected && !isChecked && isInstalled) {
-        painter->setOpacity(0.4);  // Fade out the entire item
-    }
-    // The default icon size will be a square (and height is usually the lower value).
-    auto icon_width = rect.height();
-    int icon_x_margin = (rect.height() - icon_width) / 2;
-
-    if (!opt.icon.isNull()) {  // Icon painting
-        auto icon_height = 0;
-        {
-            auto icon_size = opt.decorationSize;
-            icon_width = icon_size.width();
-            icon_height = icon_size.height();
-
-            icon_x_margin = (rect.height() - icon_height) / 2;  // use same margins for consistency
-        }
-
-        // Centralize icon with a margin to separate from the other elements
-        int x = rect.x() + icon_x_margin;
-        int y = rect.y() + icon_x_margin;
-
-        if (opt.features & QStyleOptionViewItem::HasCheckIndicator) {
-            rect.translate(icon_x_margin / 2, 0);
-        }
-
-        // Prevent 'scaling null pixmap' warnings
-        if (icon_width > 0 && icon_height > 0) {
-            opt.icon.paint(painter, x, y, icon_width, icon_height);
-        }
+        painter->setOpacity(0.55);
     }
 
-    // Change the rect so that funther painting is easier
-    auto remaining_width = rect.width() - icon_width - 2 * icon_x_margin;
-    rect.setRect(rect.x() + icon_width + 2 * icon_x_margin, rect.y(), remaining_width, rect.height());
+    // Rounded icon container
+    const int iconSize = qMin(48, qMax(32, contentRect.height() - 4));
+    const QRect iconRect(contentRect.left(), contentRect.center().y() - iconSize / 2, iconSize, iconSize);
 
-    int title_height = 0;
+    QPainterPath iconBg;
+    iconBg.addRoundedRect(QRectF(iconRect).adjusted(-1, -1, 1, 1), 9.0, 9.0);
+    painter->fillPath(iconBg, QColor(0x15, 0x17, 0x1B));
 
-    {  // Title painting
-        auto title = index.data(UserDataTypes::TITLE).toString();
-
+    if (!opt.icon.isNull() && iconSize > 0) {
         painter->save();
-
-        auto font = opt.font;
-        if (isChecked) {
-            font.setBold(true);
-        }
-        if (isInstalled) {
-            title = tr("%1 [installed]").arg(title);
-        }
-
-        font.setPointSize(font.pointSize() + 2);
-        painter->setFont(font);
-
-        title_height = QFontMetrics(font).height();
-
-        // On the top, aligned to the left after the icon
-        painter->drawText(rect.x(), rect.y() + title_height, title);
-
+        QPainterPath clipPath;
+        clipPath.addRoundedRect(iconRect, 8.0, 8.0);
+        painter->setClipPath(clipPath);
+        opt.icon.paint(painter, iconRect, Qt::AlignCenter);
         painter->restore();
     }
 
-    {  // Description painting
-        auto description = index.data(UserDataTypes::DESCRIPTION).toString().simplified();
+    const int textLeft = iconRect.right() + 12;
+    const int remainingWidth = qMax(40, contentRect.right() - textLeft);
 
-        QTextLayout text_layout(description, opt.font);
+    // Title + optional [Installed] pill badge
+    QFont titleFont = opt.font;
+    titleFont.setPointSizeF(titleFont.pointSizeF() + 1.5);
+    titleFont.setWeight(QFont::DemiBold);
+    const QFontMetrics titleFm(titleFont);
 
+    const QString titleRaw = index.data(UserDataTypes::TITLE).toString();
+    int badgeReserve = 0;
+    QString badgeText;
+    QFont badgeFont = opt.font;
+    badgeFont.setPointSizeF(qMax(8.0, opt.font.pointSizeF() - 1.0));
+    badgeFont.setWeight(QFont::DemiBold);
+    const QFontMetrics badgeFm(badgeFont);
+
+    if (isInstalled) {
+        badgeText = tr("Installed");
+        badgeReserve = badgeFm.horizontalAdvance(badgeText) + 22;
+    }
+
+    const QString elidedTitle = titleFm.elidedText(titleRaw, Qt::ElideRight, qMax(20, remainingWidth - badgeReserve));
+    const QRect titleRect(textLeft, contentRect.top(), qMax(20, remainingWidth - badgeReserve), titleFm.height());
+
+    painter->setFont(titleFont);
+    painter->setPen(QColor(0xEC, 0xF0, 0xF1));
+    painter->drawText(titleRect, Qt::AlignLeft | Qt::AlignVCenter, elidedTitle);
+
+    if (isInstalled) {
+        const int badgeW = badgeFm.horizontalAdvance(badgeText) + 14;
+        const int badgeH = badgeFm.height() + 4;
+        const QRect badgeRect(contentRect.right() - badgeW, titleRect.center().y() - badgeH / 2, badgeW, badgeH);
+        QPainterPath badgePath;
+        badgePath.addRoundedRect(QRectF(badgeRect), 6.0, 6.0);
+        painter->fillPath(badgePath, QColor(0x1A, 0x36, 0x28));
+        painter->setPen(QPen(QColor(0x1B, 0xD9, 0x6A), 1.0));
+        painter->drawPath(badgePath);
+        painter->setFont(badgeFont);
+        painter->setPen(QColor(0x1B, 0xD9, 0x6A));
+        painter->drawText(badgeRect, Qt::AlignCenter, badgeText);
+    }
+
+    // Two-line muted description
+    {
+        QString description = index.data(UserDataTypes::DESCRIPTION).toString().simplified();
+        QTextLayout textLayout(description, opt.font);
         qreal height = 0;
-        auto cut_text = viewItemTextLayout(text_layout, remaining_width, height);
+        auto cutText = viewItemTextLayout(textLayout, remainingWidth, height);
 
-        // Get first line unconditionally
-        description = cut_text.first().second;
-        auto num_lines = 1;
-
-        // Get second line, elided if needed
-        if (cut_text.size() > 1) {
-            // 2.5x so because there should be some margin left from the 2x so things don't get too squishy.
-            if (rect.height() - title_height <= 2.5 * opt.fontMetrics.height()) {
-                // If there's not enough space, show only a single line, elided.
-                description = opt.fontMetrics.elidedText(description, opt.textElideMode, cut_text.at(0).first);
-            } else {
-                if (cut_text.size() > 2) {
-                    description += opt.fontMetrics.elidedText(cut_text.at(1).second, opt.textElideMode, cut_text.at(1).first);
+        QString finalDesc;
+        int numLines = 1;
+        if (!cutText.isEmpty()) {
+            finalDesc = cutText.first().second;
+            const int availDescH = contentRect.bottom() - (titleRect.bottom() + 4);
+            if (cutText.size() > 1) {
+                if (availDescH < opt.fontMetrics.height() * 2) {
+                    finalDesc = opt.fontMetrics.elidedText(finalDesc, Qt::ElideRight, remainingWidth);
                 } else {
-                    description += cut_text.at(1).second;
+                    if (cutText.size() > 2) {
+                        finalDesc += opt.fontMetrics.elidedText(cutText.at(1).second, Qt::ElideRight, remainingWidth);
+                    } else {
+                        finalDesc += cutText.at(1).second;
+                    }
+                    numLines = 2;
                 }
-                num_lines += 1;
             }
         }
 
-        int description_x = rect.x();
-
-        // Have the y-value be set based on the number of lines in the description, to centralize the
-        // description text with the space between the base and the title.
-        int description_y = rect.y() + title_height + (rect.height() - title_height) / 2;
-        if (num_lines == 1)
-            description_y -= opt.fontMetrics.height() / 2;
-        else
-            description_y -= opt.fontMetrics.height();
-
-        // On the bottom, aligned to the left after the icon, and featuring at most two lines of text (with some margin space to spare)
-        painter->drawText(description_x, description_y, remaining_width, num_lines * opt.fontMetrics.height(), Qt::TextWordWrap,
-                          description);
+        const int descTop = titleRect.bottom() + 4;
+        const QRect descRect(textLeft, descTop, remainingWidth, qMin(numLines * opt.fontMetrics.height() + 2, qMax(14, contentRect.bottom() - descTop)));
+        painter->setFont(opt.font);
+        painter->setPen(QColor(0x9B, 0xA3, 0xB0));
+        painter->drawText(descRect, Qt::AlignLeft | Qt::AlignTop | Qt::TextWordWrap, finalDesc);
     }
 
     painter->restore();
 }
 
 bool ProjectItemDelegate::editorEvent(QEvent* event,
-                                      QAbstractItemModel* model,
+                                      [[maybe_unused]] QAbstractItemModel* model,
                                       const QStyleOptionViewItem& option,
                                       const QModelIndex& index)
 {
@@ -159,7 +180,7 @@ bool ProjectItemDelegate::editorEvent(QEvent* event,
           event->type() == QEvent::MouseButtonDblClick))
         return false;
 
-    auto mouseEvent = (QMouseEvent*)event;
+    auto* mouseEvent = static_cast<QMouseEvent*>(event);
 
     if (mouseEvent->button() != Qt::LeftButton)
         return false;
@@ -168,14 +189,11 @@ bool ProjectItemDelegate::editorEvent(QEvent* event,
     initStyleOption(&opt, index);
 
     const QStyle* style = opt.widget == nullptr ? QApplication::style() : opt.widget->style();
-
     const QStyleOptionViewItem checkboxOpt = makeCheckboxStyleOption(opt, style);
 
     if (!checkboxOpt.rect.contains(mouseEvent->pos().x(), mouseEvent->pos().y()))
         return false;
 
-    // swallow other events
-    // (prevents item being selected or double click action triggering)
     if (event->type() != QEvent::MouseButtonRelease)
         return true;
 
@@ -186,7 +204,6 @@ bool ProjectItemDelegate::editorEvent(QEvent* event,
 QStyleOptionViewItem ProjectItemDelegate::makeCheckboxStyleOption(const QStyleOptionViewItem& opt, const QStyle* style) const
 {
     QStyleOptionViewItem checkboxOpt = opt;
-
     checkboxOpt.state &= ~QStyle::State_HasFocus;
 
     if (checkboxOpt.checkState == Qt::Checked)
@@ -194,10 +211,9 @@ QStyleOptionViewItem ProjectItemDelegate::makeCheckboxStyleOption(const QStyleOp
     else
         checkboxOpt.state |= QStyle::State_Off;
 
-    QRect checkboxRect = style->subElementRect(QStyle::SE_ItemViewItemCheckIndicator, &checkboxOpt, opt.widget);
-    // 5px is the typical top margin for image
-    // we don't want the checkboxes to be all over the place :)
-    checkboxOpt.rect = QRect(opt.rect.x() + 5, opt.rect.y() + (opt.rect.height() / 2 - checkboxRect.height() / 2), checkboxRect.width(),
+    const QRect cardRect = opt.rect.adjusted(4, 3, -4, -3);
+    const QRect checkboxRect = style->subElementRect(QStyle::SE_ItemViewItemCheckIndicator, &checkboxOpt, opt.widget);
+    checkboxOpt.rect = QRect(cardRect.left() + 10, cardRect.center().y() - checkboxRect.height() / 2, checkboxRect.width(),
                              checkboxRect.height());
 
     return checkboxOpt;

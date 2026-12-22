@@ -82,6 +82,11 @@ NewInstanceDialog::NewInstanceDialog(const QString& initialGroup,
     : QDialog(parent), ui(new Ui::NewInstanceDialog), m_instIconKey("default")
 {
     ui->setupUi(this);
+    ui->verticalLayout->setContentsMargins(14, 14, 14, 14);
+    ui->verticalLayout->setSpacing(10);
+    ui->gridLayout_2->setHorizontalSpacing(12);
+    ui->gridLayout_2->setVerticalSpacing(8);
+    setMinimumSize(760, 540);
 
     ui->instNameTextBox->installEventFilter(this);
 

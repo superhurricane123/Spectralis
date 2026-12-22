@@ -68,14 +68,17 @@ ResourceDownloadDialog::ResourceDownloadDialog(QWidget* parent,
     , m_geometrySaveKey(std::move(geometrySaveKey))
 {
     setObjectName(QStringLiteral("ResourceDownloadDialog"));
+    setMinimumSize(780, 540);
+    m_verticalLayout.setContentsMargins(12, 12, 12, 12);
+    m_verticalLayout.setSpacing(10);
 
-    resize(static_cast<int>(std::max(0.5 * parent->width(), 400.0)), static_cast<int>(std::max(0.75 * parent->height(), 400.0)));
+    resize(static_cast<int>(std::max(0.65 * parent->width(), 840.0)), static_cast<int>(std::max(0.8 * parent->height(), 580.0)));
 
     setWindowIcon(QIcon::fromTheme("new"));
 
 // small margins look ugly on macOS on modal windows
 #ifndef Q_OS_MACOS
-    m_buttons.setContentsMargins(0, 0, 6, 6);
+    m_buttons.setContentsMargins(0, 4, 0, 0);
 #endif
     // Bonk Qt over its stupid head and make sure it understands which button is the default one...
     // See: https://stackoverflow.com/questions/24556831/qbuttonbox-set-default-button
@@ -83,6 +86,7 @@ ResourceDownloadDialog::ResourceDownloadDialog(QWidget* parent,
     okButton->setEnabled(false);
     okButton->setDefault(true);
     okButton->setAutoDefault(true);
+    okButton->setProperty("accent", true);
     okButton->setText(tr("Review and confirm"));
     okButton->setShortcut(tr("Ctrl+Return"));
 

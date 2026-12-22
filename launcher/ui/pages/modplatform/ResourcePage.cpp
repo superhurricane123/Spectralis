@@ -89,6 +89,18 @@ ResourcePage::ResourcePage(ResourceDownloadDialog* parent,
 {
     m_ui->setupUi(this);
 
+    m_ui->verticalLayout->setContentsMargins(10, 10, 10, 10);
+    m_ui->verticalLayout->setSpacing(10);
+    m_ui->horizontalLayout->setSpacing(8);
+    m_ui->packView->setAlternatingRowColors(false);
+    m_ui->packView->setMouseTracking(true);
+    m_ui->packView->viewport()->setMouseTracking(true);
+    m_ui->packView->setFrameShape(QFrame::NoFrame);
+    m_ui->searchEdit->setClearButtonEnabled(true);
+    m_ui->searchEdit->addAction(QIcon::fromTheme(QStringLiteral("search")), QLineEdit::LeadingPosition);
+    m_ui->resourceSelectionButton->setProperty("accent", true);
+    m_ui->resourceSelectionButton->setCursor(Qt::PointingHandCursor);
+
     m_ui->versionSelectionBox->view()->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     m_ui->versionSelectionBox->view()->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
 

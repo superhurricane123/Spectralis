@@ -49,7 +49,11 @@
 class EditableLabel;
 class LaunchController;
 class NewsChecker;
+class QComboBox;
+class QFrame;
 class QLabel;
+class QLineEdit;
+class QPushButton;
 class QTextEdit;
 class QToolButton;
 class InstanceProxyModel;
@@ -77,6 +81,8 @@ class MainWindow : public QMainWindow {
     void checkInstancePathForProblems();
 
     void updatesAllowedChanged(bool allowed);
+
+    void applyModernShellLayout();
 
     void processURLs(QList<QUrl> urls);
    signals:
@@ -238,6 +244,12 @@ class MainWindow : public QMainWindow {
 
     void handleInstanceRename(const QString& before, const QString& after);
 
+    void setupModernShell();
+    void updateContextBar();
+    void updateSidebarAccount();
+    void updateInstanceCount();
+    void syncSortComboFromSettings();
+
    private:
     Ui::MainWindow* ui;
     // these are managed by Qt's memory management model!
@@ -252,6 +264,35 @@ class MainWindow : public QMainWindow {
     EditableLabel* m_nameLabel = nullptr;
     QToolButton* helpMenuButton = nullptr;
     KonamiCode* secretEventFilter = nullptr;
+
+    // Spectralis modern shell widgets
+    QFrame* m_sidebar = nullptr;
+    QToolButton* m_navHomeBtn = nullptr;
+    QToolButton* m_navAddBtn = nullptr;
+    QToolButton* m_navFoldersBtn = nullptr;
+    QToolButton* m_navSettingsBtn = nullptr;
+    QToolButton* m_navMoreBtn = nullptr;
+    QToolButton* m_navAccountBtn = nullptr;
+    QLabel* m_navAccountLabel = nullptr;
+
+    QFrame* m_topBar = nullptr;
+    QLabel* m_libraryTitleLabel = nullptr;
+    QLabel* m_instanceCountLabel = nullptr;
+    QLineEdit* m_searchEdit = nullptr;
+    QComboBox* m_sortCombo = nullptr;
+    QPushButton* m_topAddBtn = nullptr;
+
+    QFrame* m_contextBar = nullptr;
+    QLabel* m_ctxIconLabel = nullptr;
+    QLabel* m_ctxNameLabel = nullptr;
+    QLabel* m_ctxSubLabel = nullptr;
+    QPushButton* m_ctxLaunchBtn = nullptr;
+    QToolButton* m_ctxLaunchMenuBtn = nullptr;
+    QPushButton* m_ctxEditBtn = nullptr;
+    QPushButton* m_ctxFolderBtn = nullptr;
+    QToolButton* m_ctxMoreBtn = nullptr;
+    QMenu* m_ctxMoreMenu = nullptr;
+    QMenu* m_navMoreMenu = nullptr;
 
     unique_qobject_ptr<NewsChecker> m_newsChecker;
 
