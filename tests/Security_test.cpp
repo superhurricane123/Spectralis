@@ -15,9 +15,13 @@
 
 #include <QDir>
 #include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTranslator>
 #include <QUrl>
 
 #include "DesktopServices.h"
@@ -26,6 +30,7 @@
 #include "minecraft/auth/MinecraftAccount.h"
 #include "security/SpectralisDefender.h"
 #include "translations/ExperimentalTranslator.h"
+#include "translations/POTranslator.h"
 
 class SecurityTest : public QObject {
     Q_OBJECT
@@ -191,6 +196,39 @@ class SecurityTest : public QObject {
         QVERIFY(QFileInfo::exists(dstRoot.filePath(imported.instanceId + "/.minecraft/mods/demo.jar")));
         // Original files must remain untouched
         QVERIFY(QFileInfo::exists(instDir + "/.minecraft/mods/demo.jar"));
+    }
+
+    void testBundledRussianAndUkrainianTranslations()
+    {
+        Q_INIT_RESOURCE(spectralis_translations);
+
+        QTranslator ruQm;
+        QVERIFY(ruQm.load("mmc_ru", ":/translations"));
+        QVERIFY(!ruQm.isEmpty());
+
+        QTranslator ukQm;
+        QVERIFY(ukQm.load("mmc_uk", ":/translations"));
+        QVERIFY(!ukQm.isEmpty());
+
+        POTranslator ruOverlay(":/translations/spectralis_ru.po");
+        QVERIFY(!ruOverlay.isEmpty());
+        QCOMPARE(ruOverlay.translate("MainWindow", "Library", nullptr, -1), QString("Библиотека"));
+        QCOMPARE(ruOverlay.translate("MainWindow", "Play", nullptr, -1), QString("Играть"));
+        QCOMPARE(ruOverlay.translate("LanguageSelectionWidget", "Download Full Translation", nullptr, -1),
+                 QString("Скачать полный перевод"));
+
+        POTranslator ukOverlay(":/translations/spectralis_uk.po");
+        QVERIFY(!ukOverlay.isEmpty());
+        QCOMPARE(ukOverlay.translate("MainWindow", "Library", nullptr, -1), QString("Бібліотека"));
+        QCOMPARE(ukOverlay.translate("MainWindow", "Play", nullptr, -1), QString("Грати"));
+        QCOMPARE(ukOverlay.translate("LanguageSelectionWidget", "Download Full Translation", nullptr, -1),
+                 QString("Завантажити повний переклад"));
+
+        QFile catalogFile(":/translations/en_catalog.json");
+        QVERIFY(catalogFile.open(QIODevice::ReadOnly));
+        const auto doc = QJsonDocument::fromJson(catalogFile.readAll());
+        QVERIFY(doc.isObject());
+        QVERIFY(doc.object().value("strings").toArray().size() > 500);
     }
 };
 

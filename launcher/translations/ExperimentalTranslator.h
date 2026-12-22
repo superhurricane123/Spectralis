@@ -19,6 +19,7 @@
 #include <QList>
 #include <QSet>
 #include <QString>
+#include <QStringList>
 #include <QTimer>
 #include <QTranslator>
 
@@ -44,25 +45,41 @@ class ExperimentalTranslator : public QTranslator {
 
     QString targetLanguage() const { return m_targetLang; }
 
+    void pretranslatePriority();
+    void downloadFullTranslation();
+
+    int cachedCatalogCount() const;
+    int totalCatalogCount() const;
+    bool isDownloading() const;
+
     static const QList<ExperimentalLanguage>& supportedLanguages();
     static bool isSupportedLanguage(const QString& code);
+
+   signals:
+    void downloadProgress(int cachedCount, int totalCount, bool running);
 
    private slots:
     void flushPendingBatch();
 
    private:
+    void loadCatalog();
     void loadCache();
     void saveCache() const;
+    void enqueueKey(const QString& key) const;
     void notifyLanguageChanged();
+    void emitProgress();
 
     QString m_targetLang;
     QString m_cacheFilePath;
+
+    QStringList m_catalog;
+    int m_priorityCount = 0;
 
     mutable QHash<QString, QString> m_cache;
     mutable QStringList m_pendingQueue;
     mutable QSet<QString> m_pendingSet;
     mutable QSet<QString> m_inFlightSet;
     mutable QTimer m_flushTimer;
-    bool m_requestActive = false;
+    int m_activeRequests = 0;
     bool m_dirty = false;
 };

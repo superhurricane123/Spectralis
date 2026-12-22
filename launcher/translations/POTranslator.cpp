@@ -274,8 +274,14 @@ POTranslator::~POTranslator()
     delete d;
 }
 
-QString POTranslator::translate(const char* context, const char* sourceText, const char* disambiguation, [[maybe_unused]] int n) const
+QString POTranslator::translate(const char* context, const char* sourceText, const char* disambiguation, int n) const
 {
+    auto formatPlural = [n](QString text) {
+        if (n >= 0 && text.contains(QStringLiteral("%n"))) {
+            text.replace(QStringLiteral("%n"), QString::number(n));
+        }
+        return text;
+    };
     if (disambiguation) {
         auto disambiguationKey = QByteArray(context) + "|" + QByteArray(sourceText) + "@" + QByteArray(disambiguation);
         auto iter = d->mapping_disambiguatrion.find(disambiguationKey);
@@ -287,7 +293,7 @@ QString POTranslator::translate(const char* context, const char* sourceText, con
             if (entry.fuzzy) {
                 qDebug() << "Translation entry is fuzzy:" << disambiguationKey << "->" << entry.text;
             }
-            return entry.text;
+            return formatPlural(entry.text);
         }
     }
     auto key = QByteArray(context) + "|" + QByteArray(sourceText);
@@ -300,7 +306,13 @@ QString POTranslator::translate(const char* context, const char* sourceText, con
         if (entry.fuzzy) {
             qDebug() << "Translation entry is fuzzy:" << key << "->" << entry.text;
         }
-        return entry.text;
+        return formatPlural(entry.text);
+    }
+    // Fallback to context-independent overlay entries (no msgctxt)
+    auto genericKey = QByteArray("|") + QByteArray(sourceText);
+    auto genericIter = d->mapping.find(genericKey);
+    if (genericIter != d->mapping.end() && !genericIter->text.isEmpty()) {
+        return formatPlural(genericIter->text);
     }
     return QString();
 }

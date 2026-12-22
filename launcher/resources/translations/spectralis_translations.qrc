@@ -1,0 +1,9 @@
+<RCC>
+    <qresource prefix="/translations">
+        <file>mmc_ru.qm</file>
+        <file>mmc_uk.qm</file>
+        <file>spectralis_ru.po</file>
+        <file>spectralis_uk.po</file>
+        <file>en_catalog.json</file>
+    </qresource>
+</RCC>

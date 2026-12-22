@@ -2,10 +2,13 @@
 
 #include <QCheckBox>
 #include <QFrame>
+#include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QProgressBar>
+#include <QPushButton>
 #include <QTimer>
 #include <QToolButton>
 #include <QTreeView>
@@ -66,9 +69,14 @@ LanguageSelectionWidget::LanguageSelectionWidget(QWidget* parent)
     m_experimentalSearch->addAction(QIcon::fromTheme(QStringLiteral("search")), QLineEdit::LeadingPosition);
     expLayout->addWidget(m_experimentalSearch);
 
-    m_experimentalList->setMinimumHeight(170);
+    m_experimentalList->setMinimumHeight(150);
+    m_experimentalList->setMaximumHeight(200);
     m_experimentalList->setAlternatingRowColors(true);
     for (const auto& lang : ExperimentalTranslator::supportedLanguages()) {
+        // English, Russian, and Ukrainian are bundled natively at 100% quality in the main list above
+        if (lang.code == QStringLiteral("en") || lang.code == QStringLiteral("ru") || lang.code == QStringLiteral("uk")) {
+            continue;
+        }
         const QString display = (lang.englishName == lang.nativeName)
                                     ? QStringLiteral("%1 (%2)").arg(lang.englishName, lang.code)
                                     : QStringLiteral("%1 — %2 (%3)").arg(lang.englishName, lang.nativeName, lang.code);
@@ -76,6 +84,27 @@ LanguageSelectionWidget::LanguageSelectionWidget(QWidget* parent)
         item->setData(Qt::UserRole, TranslationsModel::makeExperimentalKey(lang.code));
     }
     expLayout->addWidget(m_experimentalList, 1);
+
+    auto* dlRow = new QHBoxLayout();
+    dlRow->setContentsMargins(0, 4, 0, 0);
+    dlRow->setSpacing(8);
+
+    m_downloadFullBtn = new QPushButton(m_experimentalPanel);
+    m_downloadFullBtn->setProperty("accent", true);
+    m_downloadFullBtn->setEnabled(false);
+    connect(m_downloadFullBtn, &QPushButton::clicked, this, &LanguageSelectionWidget::downloadFullExperimentalTranslation);
+    dlRow->addWidget(m_downloadFullBtn);
+
+    m_downloadStatus = new QLabel(m_experimentalPanel);
+    m_downloadStatus->setProperty("muted", true);
+    dlRow->addWidget(m_downloadStatus, 1);
+    expLayout->addLayout(dlRow);
+
+    m_downloadProgress = new QProgressBar(m_experimentalPanel);
+    m_downloadProgress->setMaximumHeight(8);
+    m_downloadProgress->setTextVisible(false);
+    m_downloadProgress->setVisible(false);
+    expLayout->addWidget(m_downloadProgress);
 
     m_experimentalPanel->setVisible(false);
     m_verticalLayout->addWidget(m_experimentalPanel);
@@ -136,8 +165,60 @@ LanguageSelectionWidget::LanguageSelectionWidget(QWidget* parent)
 
     auto languageSetting = APPLICATION->settings()->getSetting("Language");
     connect(languageSetting.get(), &Setting::SettingChanged, this, &LanguageSelectionWidget::languageSettingChanged);
+    connect(translations, &TranslationsModel::activeExperimentalChanged, this, &LanguageSelectionWidget::bindExperimentalTranslator);
+    bindExperimentalTranslator(translations->activeExperimentalTranslator());
 
     retranslate();
+}
+
+void LanguageSelectionWidget::downloadFullExperimentalTranslation()
+{
+    auto* translations = APPLICATION->translations();
+    if (!translations) {
+        return;
+    }
+    if (auto* exp = translations->activeExperimentalTranslator()) {
+        exp->downloadFullTranslation();
+    }
+}
+
+void LanguageSelectionWidget::bindExperimentalTranslator(ExperimentalTranslator* translator)
+{
+    if (!m_downloadFullBtn || !m_downloadStatus || !m_downloadProgress) {
+        return;
+    }
+    if (!translator) {
+        m_downloadFullBtn->setEnabled(false);
+        m_downloadProgress->setVisible(false);
+        m_downloadStatus->setText(tr("Select an experimental language first."));
+        return;
+    }
+
+    connect(translator, &ExperimentalTranslator::downloadProgress, this, &LanguageSelectionWidget::updateDownloadProgress,
+            Qt::UniqueConnection);
+    updateDownloadProgress(translator->cachedCatalogCount(), translator->totalCatalogCount(), translator->isDownloading());
+}
+
+void LanguageSelectionWidget::updateDownloadProgress(int cachedCount, int totalCount, bool running)
+{
+    if (!m_downloadFullBtn || !m_downloadStatus || !m_downloadProgress) {
+        return;
+    }
+    const bool complete = totalCount > 0 && cachedCount >= totalCount;
+    m_downloadFullBtn->setEnabled(!running && !complete);
+    m_downloadProgress->setVisible(running);
+    if (totalCount > 0) {
+        m_downloadProgress->setRange(0, totalCount);
+        m_downloadProgress->setValue(cachedCount);
+    }
+
+    if (running) {
+        m_downloadStatus->setText(tr("Downloading full translation... %1 / %2").arg(cachedCount).arg(totalCount));
+    } else if (complete) {
+        m_downloadStatus->setText(tr("Full translation cached (%1 strings)").arg(cachedCount));
+    } else {
+        m_downloadStatus->setText(tr("Cached: %1 / %2 strings").arg(cachedCount).arg(totalCount));
+    }
 }
 
 QString LanguageSelectionWidget::getSelectedLanguageKey() const
@@ -162,6 +243,12 @@ void LanguageSelectionWidget::retranslate()
     m_experimentalNote->setText(
         tr("Auto-translates the English interface into any Google Translate supported language and caches translations locally."));
     m_experimentalSearch->setPlaceholderText(tr("Search 130+ languages..."));
+    if (m_downloadFullBtn) {
+        m_downloadFullBtn->setText(tr("Download Full Translation"));
+    }
+    if (auto* translations = APPLICATION->translations()) {
+        bindExperimentalTranslator(translations->activeExperimentalTranslator());
+    }
 
     if (BuildConfig.TRANSLATIONS_URL.isEmpty()) {
         m_helpUsLabel->setVisible(false);

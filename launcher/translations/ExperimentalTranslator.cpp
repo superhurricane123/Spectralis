@@ -35,9 +35,10 @@
 #include "FileSystem.h"
 
 namespace {
-constexpr int kMaxBatchItems = 18;
-constexpr int kMaxBatchChars = 1400;
-const QString kBatchSeparator = QStringLiteral("\n<<<SP_SEP>>>\n");
+constexpr int kMaxConcurrentRequests = 6;
+constexpr int kMaxBatchItems = 40;
+constexpr int kMaxBatchChars = 2600;
+const QString kBatchSeparator = QStringLiteral("\n[[SP_SEP]]\n");
 
 QString stripMnemonics(const QString& s)
 {
@@ -48,13 +49,19 @@ QString stripMnemonics(const QString& s)
     return out;
 }
 
+QString repairPlaceholders(QString text)
+{
+    static const QRegularExpression s_brokenNum(QStringLiteral("%\\s+([0-9]+|n)\\b"));
+    text.replace(s_brokenNum, QStringLiteral("%\\1"));
+    return text;
+}
+
 bool shouldSkipTranslation(const QString& text)
 {
     const QString trimmed = text.trimmed();
     if (trimmed.isEmpty() || trimmed.size() == 1) {
         return true;
     }
-    // Skip pure URLs, pure numbers/symbols, or shortcut-only strings like Ctrl+K
     if (trimmed.startsWith(QStringLiteral("http://")) || trimmed.startsWith(QStringLiteral("https://"))) {
         return true;
     }
@@ -152,7 +159,7 @@ const QList<ExperimentalLanguage>& ExperimentalTranslator::supportedLanguages()
         { "ms", "Malay", "Bahasa Melayu" },
         { "ml", "Malayalam", "മലയാളം" },
         { "mt", "Maltese", "Malti" },
-        { "mi", "Maori", "Māori" },
+        { "mi", "Maori", "Te Reo Māori" },
         { "mr", "Marathi", "मराठी" },
         { "mni-Mtei", "Meiteilon (Manipuri)", "ꯃꯩꯇꯩꯂꯣꯟ" },
         { "lus", "Mizo", "Mizo ṭawng" },
@@ -176,7 +183,7 @@ const QList<ExperimentalLanguage>& ExperimentalTranslator::supportedLanguages()
         { "nso", "Sepedi", "Sepedi" },
         { "sr", "Serbian", "Српски" },
         { "st", "Sesotho", "Sesotho" },
-        { "sn", "Shona", "chiShona" },
+        { "sn", "Shona", "ChiShona" },
         { "sd", "Sindhi", "سنڌي" },
         { "si", "Sinhala", "සිංහල" },
         { "sk", "Slovak", "Slovenčina" },
@@ -229,17 +236,48 @@ ExperimentalTranslator::ExperimentalTranslator(const QString& targetLangCode, co
     m_targetLang = targetLangCode;
     FS::ensureFolderPathExists(cacheDir);
     m_cacheFilePath = QDir(cacheDir).filePath(m_targetLang + QStringLiteral(".json"));
+
+    loadCatalog();
     loadCache();
 
     m_flushTimer.setSingleShot(true);
-    m_flushTimer.setInterval(140);
+    m_flushTimer.setInterval(25);
     connect(&m_flushTimer, &QTimer::timeout, this, &ExperimentalTranslator::flushPendingBatch);
+
+    if (m_targetLang != QStringLiteral("en")) {
+        pretranslatePriority();
+    }
 }
 
 ExperimentalTranslator::~ExperimentalTranslator()
 {
     if (m_dirty) {
         saveCache();
+    }
+}
+
+void ExperimentalTranslator::loadCatalog()
+{
+    QFile f(QStringLiteral(":/translations/en_catalog.json"));
+    if (!f.open(QIODevice::ReadOnly)) {
+        return;
+    }
+    const auto doc = QJsonDocument::fromJson(f.readAll());
+    if (!doc.isObject()) {
+        return;
+    }
+    const QJsonObject obj = doc.object();
+    m_priorityCount = obj.value(QStringLiteral("priorityCount")).toInt(0);
+    const QJsonArray arr = obj.value(QStringLiteral("strings")).toArray();
+    m_catalog.reserve(arr.size());
+    for (const QJsonValue& v : arr) {
+        const QString s = v.toString();
+        if (!s.isEmpty() && !shouldSkipTranslation(s)) {
+            m_catalog.append(s);
+        }
+    }
+    if (m_priorityCount > m_catalog.size()) {
+        m_priorityCount = m_catalog.size();
     }
 }
 
@@ -281,10 +319,75 @@ void ExperimentalTranslator::saveCache() const
     file.commit();
 }
 
+void ExperimentalTranslator::enqueueKey(const QString& key) const
+{
+    if (key.isEmpty() || shouldSkipTranslation(key)) {
+        return;
+    }
+    if (m_cache.contains(key) || m_pendingSet.contains(key) || m_inFlightSet.contains(key)) {
+        return;
+    }
+    m_pendingSet.insert(key);
+    m_pendingQueue.append(key);
+    if (!m_flushTimer.isActive()) {
+        QMetaObject::invokeMethod(&m_flushTimer, qOverload<>(&QTimer::start), Qt::QueuedConnection);
+    }
+}
+
+void ExperimentalTranslator::pretranslatePriority()
+{
+    if (m_targetLang.isEmpty() || m_targetLang == QStringLiteral("en")) {
+        return;
+    }
+    const int limit = m_priorityCount > 0 ? m_priorityCount : qMin(m_catalog.size(), 400);
+    for (int i = 0; i < limit; ++i) {
+        enqueueKey(m_catalog.at(i));
+    }
+    emitProgress();
+}
+
+void ExperimentalTranslator::downloadFullTranslation()
+{
+    if (m_targetLang.isEmpty() || m_targetLang == QStringLiteral("en")) {
+        return;
+    }
+    for (const QString& s : m_catalog) {
+        enqueueKey(s);
+    }
+    emitProgress();
+    flushPendingBatch();
+}
+
+int ExperimentalTranslator::cachedCatalogCount() const
+{
+    int count = 0;
+    for (const QString& s : m_catalog) {
+        if (m_cache.contains(s) || m_cache.contains(stripMnemonics(s))) {
+            ++count;
+        }
+    }
+    return count;
+}
+
+int ExperimentalTranslator::totalCatalogCount() const
+{
+    return m_catalog.size();
+}
+
+bool ExperimentalTranslator::isDownloading() const
+{
+    return m_activeRequests > 0 || !m_pendingQueue.isEmpty();
+}
+
+void ExperimentalTranslator::emitProgress()
+{
+    emit downloadProgress(cachedCatalogCount(), totalCatalogCount(), isDownloading());
+}
+
 QString ExperimentalTranslator::translate([[maybe_unused]] const char* context,
                                           const char* sourceText,
                                           [[maybe_unused]] const char* disambiguation,
-                                          [[maybe_unused]] int n) const
+                                          int n) const
 {
     if (!sourceText || sourceText[0] == '\0' || m_targetLang.isEmpty() || m_targetLang == QStringLiteral("en")) {
         return {};
@@ -295,129 +398,153 @@ QString ExperimentalTranslator::translate([[maybe_unused]] const char* context,
         return {};
     }
 
+    auto formatResult = [n](QString text) {
+        if (n >= 0 && text.contains(QStringLiteral("%n"))) {
+            text.replace(QStringLiteral("%n"), QString::number(n));
+        }
+        return text;
+    };
+
     auto it = m_cache.constFind(key);
     if (it != m_cache.constEnd()) {
-        return it.value();
+        return formatResult(it.value());
     }
 
-    if (!m_pendingSet.contains(key) && !m_inFlightSet.contains(key)) {
-        m_pendingSet.insert(key);
-        m_pendingQueue.append(key);
-        if (!m_flushTimer.isActive()) {
-            QMetaObject::invokeMethod(&m_flushTimer, qOverload<>(&QTimer::start), Qt::QueuedConnection);
+    const QString cleanKey = stripMnemonics(key);
+    if (cleanKey != key) {
+        auto cleanIt = m_cache.constFind(cleanKey);
+        if (cleanIt != m_cache.constEnd()) {
+            return formatResult(cleanIt.value());
         }
     }
 
+    enqueueKey(key);
     return {};
 }
 
 void ExperimentalTranslator::flushPendingBatch()
 {
-    if (m_requestActive || m_pendingQueue.isEmpty() || !APPLICATION || !APPLICATION->network()) {
+    if (m_pendingQueue.isEmpty() || !APPLICATION || !APPLICATION->network()) {
+        emitProgress();
         return;
     }
 
-    QStringList batchKeys;
-    QStringList batchClean;
-    int totalChars = 0;
+    while (m_activeRequests < kMaxConcurrentRequests && !m_pendingQueue.isEmpty()) {
+        QStringList batchKeys;
+        QStringList batchClean;
+        int totalChars = 0;
 
-    while (!m_pendingQueue.isEmpty() && batchKeys.size() < kMaxBatchItems) {
-        const QString nextKey = m_pendingQueue.front();
-        const QString cleaned = stripMnemonics(nextKey);
-        if (!batchKeys.isEmpty() && totalChars + cleaned.size() + kBatchSeparator.size() > kMaxBatchChars) {
+        while (!m_pendingQueue.isEmpty() && batchKeys.size() < kMaxBatchItems) {
+            const QString nextKey = m_pendingQueue.front();
+            const QString cleaned = stripMnemonics(nextKey);
+            if (!batchKeys.isEmpty() && totalChars + cleaned.size() + kBatchSeparator.size() > kMaxBatchChars) {
+                break;
+            }
+            m_pendingQueue.pop_front();
+            m_pendingSet.remove(nextKey);
+            m_inFlightSet.insert(nextKey);
+            batchKeys.append(nextKey);
+            batchClean.append(cleaned);
+            totalChars += cleaned.size() + kBatchSeparator.size();
+        }
+
+        if (batchKeys.isEmpty()) {
             break;
         }
-        m_pendingQueue.pop_front();
-        m_pendingSet.remove(nextKey);
-        m_inFlightSet.insert(nextKey);
-        batchKeys.append(nextKey);
-        batchClean.append(cleaned);
-        totalChars += cleaned.size() + kBatchSeparator.size();
-    }
 
-    if (batchKeys.isEmpty()) {
-        return;
-    }
+        ++m_activeRequests;
 
-    m_requestActive = true;
+        QUrl url(QStringLiteral("https://translate.googleapis.com/translate_a/single"));
+        QUrlQuery query;
+        query.addQueryItem(QStringLiteral("client"), QStringLiteral("gtx"));
+        query.addQueryItem(QStringLiteral("sl"), QStringLiteral("en"));
+        query.addQueryItem(QStringLiteral("tl"), m_targetLang);
+        query.addQueryItem(QStringLiteral("dt"), QStringLiteral("t"));
+        query.addQueryItem(QStringLiteral("q"), batchClean.join(kBatchSeparator));
+        url.setQuery(query);
 
-    QUrl url(QStringLiteral("https://translate.googleapis.com/translate_a/single"));
-    QUrlQuery query;
-    query.addQueryItem(QStringLiteral("client"), QStringLiteral("gtx"));
-    query.addQueryItem(QStringLiteral("sl"), QStringLiteral("en"));
-    query.addQueryItem(QStringLiteral("tl"), m_targetLang);
-    query.addQueryItem(QStringLiteral("dt"), QStringLiteral("t"));
-    query.addQueryItem(QStringLiteral("q"), batchClean.join(kBatchSeparator));
-    url.setQuery(query);
+        QNetworkRequest req(url);
+        req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Spectralis/1.0"));
 
-    QNetworkRequest req(url);
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Spectralis/1.0"));
+        QNetworkReply* reply = APPLICATION->network()->get(req);
+        connect(reply, &QNetworkReply::finished, this, [this, reply, batchKeys]() {
+            reply->deleteLater();
+            m_activeRequests = qMax(0, m_activeRequests - 1);
 
-    QNetworkReply* reply = APPLICATION->network()->get(req);
-    connect(reply, &QNetworkReply::finished, this, [this, reply, batchKeys]() {
-        reply->deleteLater();
-        m_requestActive = false;
-
-        for (const QString& k : batchKeys) {
-            m_inFlightSet.remove(k);
-        }
-
-        if (reply->error() == QNetworkReply::NoError) {
-            const QByteArray payload = reply->readAll();
-            const QJsonDocument doc = QJsonDocument::fromJson(payload);
-            if (doc.isArray() && !doc.array().isEmpty() && doc.array().at(0).isArray()) {
-                QString combined;
-                const QJsonArray sentences = doc.array().at(0).toArray();
-                for (const QJsonValue& seg : sentences) {
-                    if (seg.isArray() && !seg.toArray().isEmpty()) {
-                        combined += seg.toArray().at(0).toString();
-                    }
-                }
-
-                static const QRegularExpression s_sepRe(QStringLiteral("\\s*<<<\\s*SP_SEP\\s*>>>\\s*"),
-                                                        QRegularExpression::CaseInsensitiveOption);
-                const QStringList parts = combined.split(s_sepRe);
-                bool anyUpdated = false;
-
-                if (parts.size() == batchKeys.size()) {
-                    for (int i = 0; i < batchKeys.size(); ++i) {
-                        const QString translated = parts.at(i).trimmed();
-                        if (!translated.isEmpty()) {
-                            m_cache.insert(batchKeys.at(i), translated);
-                            anyUpdated = true;
-                        }
-                    }
-                } else if (batchKeys.size() == 1 && !combined.trimmed().isEmpty()) {
-                    m_cache.insert(batchKeys.first(), combined.trimmed());
-                    anyUpdated = true;
-                } else {
-                    // Fallback: mark untranslated items as English so we don't loop infinitely
-                    for (const QString& k : batchKeys) {
-                        if (!m_cache.contains(k)) {
-                            m_cache.insert(k, k);
-                        }
-                    }
-                }
-
-                if (anyUpdated) {
-                    m_dirty = true;
-                    saveCache();
-                    notifyLanguageChanged();
-                }
-            }
-        } else {
-            // Network error / offline: fall back silently without infinite retry loops
             for (const QString& k : batchKeys) {
-                if (!m_cache.contains(k)) {
-                    m_cache.insert(k, k);
+                m_inFlightSet.remove(k);
+            }
+
+            bool anyUpdated = false;
+            if (reply->error() == QNetworkReply::NoError) {
+                const QByteArray payload = reply->readAll();
+                const QJsonDocument doc = QJsonDocument::fromJson(payload);
+                if (doc.isArray() && !doc.array().isEmpty() && doc.array().at(0).isArray()) {
+                    QString combined;
+                    const QJsonArray sentences = doc.array().at(0).toArray();
+                    for (const QJsonValue& seg : sentences) {
+                        if (seg.isArray() && !seg.toArray().isEmpty()) {
+                            combined += seg.toArray().at(0).toString();
+                        }
+                    }
+
+                    static const QRegularExpression s_sepRe(QStringLiteral("\\s*\\[\\[\\s*SP_SEP\\s*\\]\\]\\s*"),
+                                                            QRegularExpression::CaseInsensitiveOption);
+                    const QStringList parts = combined.split(s_sepRe);
+
+                    if (parts.size() == batchKeys.size()) {
+                        for (int i = 0; i < batchKeys.size(); ++i) {
+                            const QString translated = repairPlaceholders(parts.at(i).trimmed());
+                            if (!translated.isEmpty()) {
+                                m_cache.insert(batchKeys.at(i), translated);
+                                const QString cleanK = stripMnemonics(batchKeys.at(i));
+                                if (cleanK != batchKeys.at(i)) {
+                                    m_cache.insert(cleanK, translated);
+                                }
+                                anyUpdated = true;
+                            }
+                        }
+                    } else if (batchKeys.size() == 1 && !combined.trimmed().isEmpty()) {
+                        const QString translated = repairPlaceholders(combined.trimmed());
+                        m_cache.insert(batchKeys.first(), translated);
+                        anyUpdated = true;
+                    } else {
+                        // Retry individually or mark fallback if batch delimiter was mangled
+                        for (const QString& k : batchKeys) {
+                            if (!m_cache.contains(k)) {
+                                m_cache.insert(k, k);
+                            }
+                        }
+                    }
+                }
+            } else {
+                for (const QString& k : batchKeys) {
+                    if (!m_cache.contains(k)) {
+                        m_cache.insert(k, k);
+                    }
                 }
             }
-        }
 
-        if (!m_pendingQueue.isEmpty()) {
-            m_flushTimer.start();
-        }
-    });
+            if (anyUpdated) {
+                m_dirty = true;
+                if (m_activeRequests == 0 || m_pendingQueue.isEmpty()) {
+                    saveCache();
+                }
+                notifyLanguageChanged();
+            }
+
+            emitProgress();
+
+            if (!m_pendingQueue.isEmpty()) {
+                flushPendingBatch();
+            } else if (m_activeRequests == 0 && m_dirty) {
+                saveCache();
+                m_dirty = false;
+            }
+        });
+    }
+
+    emitProgress();
 }
 
 void ExperimentalTranslator::notifyLanguageChanged()

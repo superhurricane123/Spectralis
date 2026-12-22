@@ -1219,6 +1219,7 @@ qt_add_resources(LAUNCHER_RESOURCES
     resources/spectralis_light/spectralis_light_icons.qrc
     resources/spectralis_accent/spectralis_accent_icons.qrc
     ui/themes/spectralis_theme.qrc
+    resources/translations/spectralis_translations.qrc
     resources/documents/documents.qrc
     resources/shaders/shaders.qrc
     "${CMAKE_CURRENT_BINARY_DIR}/../${Launcher_Branding_LogoQRC}"

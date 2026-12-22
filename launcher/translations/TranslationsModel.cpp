@@ -36,7 +36,10 @@
 
 #include "TranslationsModel.h"
 
+#include <QApplication>
 #include <QDebug>
+#include <QEvent>
+#include <QWidget>
 #include <algorithm>
 #include <memory>
 #include <utility>
@@ -155,6 +158,8 @@ struct TranslationsModel::Private {
     QString m_selectedLanguage = g_defaultLangCode;
     std::unique_ptr<QTranslator> m_qtTranslator;
     std::unique_ptr<QTranslator> m_appTranslator;
+    std::unique_ptr<QTranslator> m_overlayTranslator;
+    ExperimentalTranslator* m_experimentalTranslator = nullptr;
 
     Net::Request* m_indexTask = nullptr;
     QString m_downloadingTranslation;
@@ -169,6 +174,7 @@ struct TranslationsModel::Private {
 
 TranslationsModel::TranslationsModel(const QString& path, QObject* parent) : QAbstractListModel(parent)
 {
+    Q_INIT_RESOURCE(spectralis_translations);
     d = std::make_unique<Private>();
     d->m_dir.setPath(path);
     d->m_selectedLanguage = APPLICATION->settings()->get("Language").toString();
@@ -251,16 +257,40 @@ void readIndex(const QString& path, QMap<QString, Language>& languages)
 }
 }  // namespace
 
+bool TranslationsModel::isBundledLanguage(const QString& key)
+{
+    return key == QStringLiteral("ru") || key == QStringLiteral("uk");
+}
+
+ExperimentalTranslator* TranslationsModel::activeExperimentalTranslator() const
+{
+    return d->m_experimentalTranslator;
+}
+
 void TranslationsModel::reloadLocalFiles()
 {
     QMap<QString, Language> languages = { { g_defaultLangCode, Language(g_defaultLangCode) } };
 
+    // Always provide complete bundled Russian and Ukrainian immediately (works offline, 100% ready)
+    auto addBundledLang = [&languages](const QString& code) {
+        Language lang(code);
+        lang.updated = true;
+        lang.setTranslationStats(2500, 0, 0);
+        lang.localFileType = FileType::Qm;
+        languages.insert(code, lang);
+    };
+    addBundledLang(QStringLiteral("ru"));
+    addBundledLang(QStringLiteral("uk"));
+
     const auto indexPath = d->m_dir.absoluteFilePath("index_v2.json");
-    if (!QFileInfo::exists(indexPath)) {
+    if (QFileInfo::exists(indexPath)) {
+        readIndex(indexPath, languages);
+        // Keep bundled Russian & Ukrainian marked 100% complete and always ready
+        addBundledLang(QStringLiteral("ru"));
+        addBundledLang(QStringLiteral("uk"));
+    } else {
         downloadIndex();
-        return;
     }
-    readIndex(indexPath, languages);
     auto entries = d->m_dir.entryInfoList({ "mmc_*.qm", "*.po" }, QDir::Files | QDir::NoDotAndDotDot);
     for (auto& entry : entries) {
         auto completeSuffix = entry.completeSuffix();
@@ -320,13 +350,19 @@ void TranslationsModel::reloadLocalFiles()
     }
 
     const auto comp = [](const Language& a, const Language& b) {
-        if (a.key != b.key) {
-            if (a.key == g_defaultLangCode) {
-                return true;
-            }
-            if (b.key == g_defaultLangCode) {
-                return false;
-            }
+        auto rank = [](const QString& k) {
+            if (k == g_defaultLangCode)
+                return 0;
+            if (k == QStringLiteral("ru"))
+                return 1;
+            if (k == QStringLiteral("uk"))
+                return 2;
+            return 3;
+        };
+        const int ra = rank(a.key);
+        const int rb = rank(b.key);
+        if (ra != rb) {
+            return ra < rb;
         }
         return a.languageName().toLower() < b.languageName().toLower();
     };
@@ -455,14 +491,35 @@ bool TranslationsModel::selectLanguage(QString key) const
     }
 
     // uninstall existing translators if there are any
+    if (d->m_overlayTranslator) {
+        QCoreApplication::removeTranslator(d->m_overlayTranslator.get());
+        d->m_overlayTranslator.reset();
+    }
     if (d->m_appTranslator) {
         QCoreApplication::removeTranslator(d->m_appTranslator.get());
         d->m_appTranslator.reset();
     }
+    d->m_experimentalTranslator = nullptr;
     if (d->m_qtTranslator) {
         QCoreApplication::removeTranslator(d->m_qtTranslator.get());
         d->m_qtTranslator.reset();
     }
+
+    // If user selected Russian or Ukrainian via experimental list, upgrade seamlessly to complete bundled native pack
+    if (langCode == QStringLiteral("exp:ru")) {
+        langCode = QStringLiteral("ru");
+    } else if (langCode == QStringLiteral("exp:uk")) {
+        langCode = QStringLiteral("uk");
+    }
+
+    auto notifyWidgets = []() {
+        for (QWidget* w : QApplication::topLevelWidgets()) {
+            if (w) {
+                QEvent ev(QEvent::LanguageChange);
+                QCoreApplication::sendEvent(w, &ev);
+            }
+        }
+    };
 
     if (isExperimentalKey(langCode)) {
         const QString expCode = experimentalCodeFromKey(langCode);
@@ -471,14 +528,20 @@ bool TranslationsModel::selectLanguage(QString key) const
             QLocale::setDefault(useSystemLocale ? QLocale::system() : QLocale(expCode));
             d->m_selectedLanguage = langCode;
             if (expCode != QStringLiteral("en")) {
-                d->m_appTranslator =
+                auto expTranslator =
                     std::make_unique<ExperimentalTranslator>(expCode, FS::PathCombine(d->m_dir.path(), QStringLiteral("experimental")));
+                d->m_experimentalTranslator = expTranslator.get();
+                d->m_appTranslator = std::move(expTranslator);
                 QCoreApplication::installTranslator(d->m_appTranslator.get());
             }
+            emit const_cast<TranslationsModel*>(this)->activeExperimentalChanged(d->m_experimentalTranslator);
+            notifyWidgets();
             return true;
         }
         langCode = g_defaultLangCode;
     }
+
+    emit const_cast<TranslationsModel*>(this)->activeExperimentalChanged(nullptr);
 
     auto langPtr = findLanguageAsOptional(langCode);
 
@@ -519,7 +582,29 @@ bool TranslationsModel::selectLanguage(QString key) const
         d->m_qtTranslator.reset();
     }
 
-    if (langPtr->localFileType == FileType::Po) {
+    if (isBundledLanguage(langCode)) {
+        d->m_appTranslator = std::make_unique<QTranslator>();
+        if (d->m_appTranslator->load(QStringLiteral("mmc_") + langCode, QStringLiteral(":/translations"))) {
+            if (QCoreApplication::installTranslator(d->m_appTranslator.get())) {
+                successful = true;
+            } else {
+                d->m_appTranslator.reset();
+            }
+        } else {
+            d->m_appTranslator.reset();
+        }
+
+        d->m_overlayTranslator = std::make_unique<POTranslator>(QStringLiteral(":/translations/spectralis_") + langCode + QStringLiteral(".po"));
+        if (!d->m_overlayTranslator->isEmpty()) {
+            if (QCoreApplication::installTranslator(d->m_overlayTranslator.get())) {
+                successful = true;
+            } else {
+                d->m_overlayTranslator.reset();
+            }
+        } else {
+            d->m_overlayTranslator.reset();
+        }
+    } else if (langPtr->localFileType == FileType::Po) {
         qDebug() << "Loading Application Language File for" << langCode.toLocal8Bit().constData() << "...";
         d->m_appTranslator = std::make_unique<POTranslator>(FS::PathCombine(d->m_dir.path(), langCode + ".po"));
         if (!d->m_appTranslator->isEmpty()) {
@@ -550,6 +635,7 @@ bool TranslationsModel::selectLanguage(QString key) const
         d->m_appTranslator.reset();
     }
     d->m_selectedLanguage = langCode;
+    notifyWidgets();
     return successful;
 }
 
@@ -587,7 +673,7 @@ void TranslationsModel::downloadIndex()
 
 void TranslationsModel::updateLanguage(const QString& key)
 {
-    if (key == g_defaultLangCode || isExperimentalKey(key)) {
+    if (key == g_defaultLangCode || isExperimentalKey(key) || isBundledLanguage(key)) {
         return;
     }
     auto found = findLanguageAsOptional(key);

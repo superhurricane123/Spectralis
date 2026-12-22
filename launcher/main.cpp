@@ -70,6 +70,7 @@ int main(int argc, char* argv[])
             Q_INIT_RESOURCE(spectralis_light_icons);
             Q_INIT_RESOURCE(spectralis_accent_icons);
             Q_INIT_RESOURCE(spectralis_theme);
+            Q_INIT_RESOURCE(spectralis_translations);
 
             Q_INIT_RESOURCE(shaders);
             return app.exec();

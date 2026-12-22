@@ -27,8 +27,11 @@ class QFrame;
 class QLineEdit;
 class QListWidget;
 class QListWidgetItem;
+class QProgressBar;
+class QPushButton;
 class QTimer;
 class QToolButton;
+class ExperimentalTranslator;
 
 class LanguageSelectionWidget : public QWidget {
     Q_OBJECT
@@ -44,6 +47,9 @@ class LanguageSelectionWidget : public QWidget {
     void languageSettingChanged(const Setting& /*unused*/, const QVariant& /*unused*/);
     void experimentalItemChanged(QListWidgetItem* current, QListWidgetItem* previous);
     void filterExperimentalLanguages(const QString& query);
+    void downloadFullExperimentalTranslation();
+    void bindExperimentalTranslator(ExperimentalTranslator* translator);
+    void updateDownloadProgress(int cachedCount, int totalCount, bool running);
 
    private:
     QVBoxLayout* m_verticalLayout = nullptr;
@@ -54,6 +60,9 @@ class LanguageSelectionWidget : public QWidget {
     QTimer* m_searchTimer = nullptr;
     QListWidget* m_experimentalList = nullptr;
     QLabel* m_experimentalNote = nullptr;
+    QPushButton* m_downloadFullBtn = nullptr;
+    QProgressBar* m_downloadProgress = nullptr;
+    QLabel* m_downloadStatus = nullptr;
     QLabel* m_helpUsLabel = nullptr;
     QCheckBox* m_formatCheckbox = nullptr;
     bool m_syncingSelection = false;

@@ -1,0 +1,362 @@
+# Spectralis Ukrainian (uk) complete overlay translation
+# SPDX-License-Identifier: GPL-3.0-only
+msgid ""
+msgstr ""
+"Language: uk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Library"
+msgstr "Бібліотека"
+
+msgid "Add Instance"
+msgstr "Додати збірку"
+
+msgid "Import from Other Launchers"
+msgstr "Перенесення з інших лаунчерів"
+
+msgid "Import from Other Launchers..."
+msgstr "Перенести з інших лаунчерів..."
+
+msgid "Folders"
+msgstr "Теки"
+
+msgid "Settings"
+msgstr "Налаштування"
+
+msgid "More & Help"
+msgstr "Ще та довідка"
+
+msgid "Spectralis Defender..."
+msgstr "Spectralis Defender..."
+
+msgid "Sign in"
+msgstr "Увійти"
+
+msgid "Accounts"
+msgstr "Облікові записи"
+
+msgid "Search instances..."
+msgstr "Пошук збірок..."
+
+msgid "Sort: Name"
+msgstr "Сортування: За назвою"
+
+msgid "Sort: Last Played"
+msgstr "Сортування: Нещодавні"
+
+msgid "Sort: Playtime"
+msgstr "Сортування: За часом гри"
+
+msgid "Edit"
+msgstr "Змінити"
+
+msgid "Folder"
+msgstr "Тека"
+
+msgid "More"
+msgstr "Ще"
+
+msgid "Play"
+msgstr "Грати"
+
+msgid "Kill"
+msgstr "Зупинити"
+
+msgid "Launch options"
+msgstr "Параметри запуску"
+
+msgid "Offline"
+msgstr "Офлайн"
+
+msgid "Microsoft"
+msgstr "Microsoft"
+
+msgid "No account selected — click to sign in or add an offline account"
+msgstr "Обліковий запис не вибрано — натисніть, щоб увійти або додати офлайн-акаунт"
+
+msgid "Please enter your desired username to add your offline account."
+msgstr "Введіть бажаний нікнейм для створення офлайн-акаунта."
+
+msgid "Please enter the new username for this offline account."
+msgstr "Введіть новий нікнейм для цього офлайн-акаунта."
+
+msgid "Edit Offline Account"
+msgstr "Змінити офлайн-акаунт"
+
+msgid "&Edit Username"
+msgstr "&Змінити нік"
+
+msgid "Change the username of the selected offline account"
+msgstr "Змінити нікнейм вибраного офлайн-акаунта"
+
+msgid "Add Offline Account..."
+msgstr "Додати офлайн-акаунт..."
+
+msgid "Add Microsoft Account..."
+msgstr "Додати акаунт Microsoft..."
+
+msgid "No accounts are configured yet. Would you like to open the account manager to add a Microsoft or offline account now?"
+msgstr "Облікові записи ще не налаштовані. Відкрити менеджер акаунтів, щоб додати акаунт Microsoft або офлайн-акаунт?"
+
+msgid "Microsoft Login Not Configured"
+msgstr "Вхід через Microsoft не налаштовано"
+
+msgid "This build does not include a bundled Microsoft Client ID.\n\nYou can either add your own Microsoft Azure Client ID in Settings -> APIs, or create an Offline Account right away.\n\nWould you like to open API settings now?"
+msgstr "Ця збірка не містить вбудованого Microsoft Client ID.\n\nВи можете вказати власний Microsoft Azure Client ID у «Налаштування → Сервіси/API» або одразу створити офлайн-акаунт.\n\nВідкрити налаштування API зараз?"
+
+msgid "This build does not include a bundled Microsoft Client ID.\n\nTo sign in with Microsoft, enter your Microsoft Azure Client ID under Settings -> APIs (Custom Microsoft Authentication Client ID), or use \"Add Offline\" to play immediately.\n\nWould you like to open API settings now?"
+msgstr "Ця збірка не містить вбудованого Microsoft Client ID.\n\nЩоб увійти через Microsoft, введіть свій Microsoft Azure Client ID у «Налаштування → Сервіси/API» або натисніть «Додати офлайн», щоб грати одразу.\n\nВідкрити налаштування API зараз?"
+
+msgid "No Instances Yet"
+msgstr "Поки немає збірок"
+
+msgid "Click the \"+\" button on the left to create a new instance or install a modpack."
+msgstr "Натисніть кнопку «+» ліворуч, щоб створити нову збірку або встановити модпак."
+
+msgid "Minecraft"
+msgstr "Minecraft"
+
+msgid "Running"
+msgstr "Запущено"
+
+msgid "Spectralis Dark"
+msgstr "Spectralis Темна"
+
+msgid "Modern dark minimalist theme inspired by Modrinth App"
+msgstr "Сучасна темна мінімалістична тема у стилі Modrinth App"
+
+msgid "Spectralis Light"
+msgstr "Spectralis Світла"
+
+msgid "Experimental — All World Languages (Google Translate)"
+msgstr "Експериментально — усі мови світу (Google Перекладач)"
+
+msgid "Auto-translates the English interface into any Google Translate supported language and caches translations locally."
+msgstr "Автоматично перекладає англійський інтерфейс будь-якою мовою Google Перекладача та зберігає переклад на диску."
+
+msgid "Search 130+ languages..."
+msgstr "Пошук серед 130+ мов..."
+
+msgid "Download Full Translation"
+msgstr "Завантажити повний переклад"
+
+msgid "Downloading full translation... %1 / %2"
+msgstr "Завантаження повного перекладу... %1 / %2"
+
+msgid "Full translation cached (%1 strings)"
+msgstr "Повний переклад збережено (%1 рядків)"
+
+msgid "Cached: %1 / %2 strings"
+msgstr "У кеші: %1 із %2 рядків"
+
+msgid "Select an experimental language first."
+msgstr "Спочатку виберіть експериментальну мову."
+
+msgid "Use system regional standards"
+msgstr "Використовувати системні регіональні стандарти"
+
+msgid "Don't see your language or the quality is poor?<br/><a href=\"%1\">Help us with translations!</a>"
+msgstr "Немає вашої мови або низька якість перекладу?<br/><a href=\"%1\">Допоможіть нам із перекладом!</a>"
+
+msgid "Enable Spectralis &Defender (warn on suspicious external sources)"
+msgstr "Увімкнути Spectralis &Defender (попереджати про підозрілі джерела)"
+
+msgid "Shows a small non-blocking orange warning when links, APIs, or outgoing requests point to unverified or suspicious hosts."
+msgstr "Показує невелике помаранчеве попередження, коли посилання, API або вихідні запити ведуть на неперевірені чи підозрілі адреси."
+
+msgid "⚠ Defender (%1)"
+msgstr "⚠ Дефендер (%1)"
+
+msgid "Spectralis Defender detected %n unusual outgoing destination(s). Click to review."
+msgstr "Spectralis Defender виявив незвичні вихідні адреси: %n. Натисніть для перегляду."
+
+msgid "Spectralis Defender — Outgoing Source Monitor"
+msgstr "Spectralis Defender — монітор вихідних підключень"
+
+msgid "Spectralis Defender monitors outgoing requests and external URLs for unverified or suspicious destinations (such as unknown upload hosts, unencrypted HTTP, raw IPs, shorteners, or webhooks). Requests are never blocked — warnings help you review what is being contacted."
+msgstr "Spectralis Defender відстежує вихідні запити та зовнішні посилання на неперевірені чи підозрілі адреси (невідомі сервери, незашифрований HTTP, прямі IP, скорочувачі посилань і вебхуки). Запити не блокуються — попередження лише допомагають їх перевірити."
+
+msgid "Enable Spectralis Defender"
+msgstr "Увімкнути Spectralis Defender"
+
+msgid "Time"
+msgstr "Час"
+
+msgid "Type"
+msgstr "Тип"
+
+msgid "Destination"
+msgstr "Адреса"
+
+msgid "Warning"
+msgstr "Попередження"
+
+msgid "Clear Warnings"
+msgstr "Очистити попередження"
+
+msgid "Close"
+msgstr "Закрити"
+
+msgid "Spectralis Defender is currently disabled. You can re-enable it above or in Settings -> Launcher."
+msgstr "Spectralis Defender зараз вимкнено. Ви можете увімкнути його вище або в «Налаштування → Лаунчер»."
+
+msgid "No unusual outgoing destinations detected during this session."
+msgstr "За цю сесію незвичних вихідних підключень не виявлено."
+
+msgid "Detected %n unusual outgoing destination(s):"
+msgstr "Виявлено незвичних вихідних адрес: %n:"
+
+msgid "⚠ Spectralis Defender: %1 — you can still add this pack if you trust the source."
+msgstr "⚠ Spectralis Defender: %1 — ви все одно можете додати цю збірку, якщо довіряєте джерелу."
+
+msgid "⚠ Spectralis Defender: %1 — you can still save these settings if you trust the destination."
+msgstr "⚠ Spectralis Defender: %1 — ви все одно можете зберегти налаштування, якщо довіряєте адресі."
+
+msgid "Non-web URL scheme (%1)"
+msgstr "Нестандартна схема посилання (%1)"
+
+msgid "Discord webhook endpoint (potential data exfiltration)"
+msgstr "Вебхук Discord (можливе надсилання даних)"
+
+msgid "Telegram Bot API endpoint (potential data exfiltration)"
+msgstr "Telegram Bot API (можливе надсилання даних)"
+
+msgid "Temporary tunnel or capture host (%1)"
+msgstr "Тимчасовий тунель або проксі-хост (%1)"
+
+msgid "URL shortener or redirector (%1)"
+msgstr "Скорочувач посилань або редирект (%1)"
+
+msgid "Direct IP address instead of a domain (%1)"
+msgstr "Пряма IP-адреса замість домену (%1)"
+
+msgid "Punycode / lookalike domain (%1)"
+msgstr "Підозрілий Punycode-домен (%1)"
+
+msgid "Unencrypted HTTP connection (%1)"
+msgstr "Незашифроване HTTP-з'єднання (%1)"
+
+msgid "Sending data (%1) to unverified host: %2"
+msgstr "Надсилання даних (%1) на неперевірений хост: %2"
+
+msgid "Unverified external host: %1"
+msgstr "Неперевірене зовнішнє джерело: %1"
+
+msgid "Custom command invokes external network tool (%1)"
+msgstr "Користувацька команда викликає мережеву утиліту (%1)"
+
+msgid "Import Instances from Other Launchers"
+msgstr "Перенесення збірок з інших лаунчерів"
+
+msgid "Import Instances from Other Launchers..."
+msgstr "Перенести збірки з інших лаунчерів..."
+
+msgid "Automatically finds instances from Prism Launcher, MultiMC, PolyMC, Modrinth App, CurseForge, ATLauncher, GDLauncher, and Official / TLauncher Minecraft. Your original launcher files are copied safely and never modified."
+msgstr "Автоматично знаходить збірки з Prism Launcher, MultiMC, PolyMC, Modrinth App, CurseForge, ATLauncher, GDLauncher та офіційного Minecraft / TLauncher. Початкові файли безпечно копіюються і не змінюються."
+
+msgid "Rescan"
+msgstr "Пересканувати"
+
+msgid "Browse Folder..."
+msgstr "Вибрати теку..."
+
+msgid "Select All"
+msgstr "Вибрати всі"
+
+msgid "Deselect All"
+msgstr "Зняти вибір"
+
+msgid "Group by source launcher"
+msgstr "Групувати за лаунчером"
+
+msgid "Instance"
+msgstr "Збірка"
+
+msgid "Launcher"
+msgstr "Лаунчер"
+
+msgid "Version / Loader"
+msgstr "Версія / Завантажувач"
+
+msgid "Notice"
+msgstr "Статус"
+
+msgid "Import Selected"
+msgstr "Перенести вибрані"
+
+msgid "Import Selected (%1)"
+msgstr "Перенести вибрані (%1)"
+
+msgid "Select Launcher or Instance Folder"
+msgstr "Виберіть теку лаунчера або збірки"
+
+msgid "No Instances Found"
+msgstr "Збірки не знайдено"
+
+msgid "No compatible Minecraft instances were found in:\n%1"
+msgstr "У цій теці не знайдено сумісних збірок Minecraft:\n%1"
+
+msgid "Spectralis Defender noticed an unusual command or URL in this instance. You can still import it safely if you trust it."
+msgstr "Spectralis Defender помітив незвичну команду або посилання у цій збірці. Ви все одно можете перенести її, якщо довіряєте їй."
+
+msgid "Ready"
+msgstr "Готово"
+
+msgid "No instances detected automatically. Click \"Browse Folder...\" to pick another launcher folder manually."
+msgstr "Збірки не знайдено автоматично. Натисніть «Вибрати теку...», щоб вказати теку іншого лаунчера вручну."
+
+msgid "Found %n instance(s). Choose which ones to copy into Spectralis."
+msgstr "Знайдено збірок: %n. Виберіть, які перенести до Spectralis."
+
+msgid "Successfully imported %n instance(s) into Spectralis."
+msgstr "Успішно перенесено збірок до Spectralis: %n."
+
+msgid "Some instances could not be imported:\n"
+msgstr "Деякі збірки не вдалося перенести:\n"
+
+msgid "Imported %n instance(s)."
+msgstr "Перенесено збірок: %n."
+
+msgid "Import Complete"
+msgstr "Перенесення завершено"
+
+msgid "Copying \"%1\"..."
+msgstr "Копіювання «%1»..."
+
+msgid "Imported (%1)"
+msgstr "Перенесено (%1)"
+
+msgid "Auto / Custom"
+msgstr "Авто / Свій"
+
+msgid "Source or destination folder does not exist."
+msgstr "Вихідна або цільова тека не існує."
+
+msgid "Could not create destination folder: %1"
+msgstr "Не вдалося створити теку призначення: %1"
+
+msgid "Failed to copy files from %1"
+msgstr "Не вдалося скопіювати файли з %1"
+
+msgid "Failed to copy game files from %1"
+msgstr "Не вдалося скопіювати ігрові файли з %1"
+
+msgid "Installed"
+msgstr "Встановлено"
+
+msgid "Prism Launcher Developers"
+msgstr "Розробники Prism Launcher"
+
+msgid "MultiMC Developers"
+msgstr "Розробники MultiMC"
+
+msgid "Unsupported Modrinth link.\n\n%1 currently only supports modpack links such as modrinth://modpack/fabulously-optimized."
+msgstr "Непідтримуване посилання Modrinth.\n\n%1 наразі підтримує лише посилання на модпаки вигляду modrinth://modpack/fabulously-optimized."
+
+msgid "Please select how much memory to allocate to instances and if the launcher should manage Java automatically or manually."
+msgstr "Виберіть обсяг пам'яті для збірок і спосіб керування версіями Java (автоматично чи вручну)."
+
+msgid "Folder where the launcher stores automatically downloaded Java versions. Do NOT set this to your system Java installation."
+msgstr "Тека, у якій лаунчер зберігає автоматично завантажені версії Java. НЕ вказуйте системну теку Java."

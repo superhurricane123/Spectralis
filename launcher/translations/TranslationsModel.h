@@ -20,6 +20,7 @@
 #include <optional>
 
 struct Language;
+class ExperimentalTranslator;
 
 class TranslationsModel : public QAbstractListModel {
     Q_OBJECT
@@ -42,9 +43,14 @@ class TranslationsModel : public QAbstractListModel {
     static bool isExperimentalKey(const QString& key);
     static QString experimentalCodeFromKey(const QString& key);
     static QString makeExperimentalKey(const QString& code);
+    static bool isBundledLanguage(const QString& key);
+    ExperimentalTranslator* activeExperimentalTranslator() const;
 
     void downloadIndex();
     void setUseSystemLocale(bool useSystemLocale) const;
+
+   signals:
+    void activeExperimentalChanged(ExperimentalTranslator* translator);
 
    private:
     int columnCount(const QModelIndex& parent) const override;
