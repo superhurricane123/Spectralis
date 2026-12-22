@@ -656,6 +656,8 @@ void MainWindow::setupModernShell()
     m_defenderBtn->setVisible(false);
     connect(m_defenderBtn, &QPushButton::clicked, this, &MainWindow::openDefenderDialog);
     connect(&SpectralisDefender::instance(), &SpectralisDefender::alertsChanged, this, &MainWindow::updateDefenderBadge);
+    connect(&SpectralisDefender::instance(), &SpectralisDefender::enabledChanged, this,
+            [this](bool) { updateDefenderBadge(SpectralisDefender::instance().alertCount()); });
     topLayout->addWidget(m_defenderBtn);
     updateDefenderBadge(SpectralisDefender::instance().alertCount());
 
@@ -910,7 +912,7 @@ void MainWindow::updateDefenderBadge(int count)
     if (!m_defenderBtn) {
         return;
     }
-    if (count <= 0) {
+    if (!SpectralisDefender::instance().isEnabled() || count <= 0) {
         m_defenderBtn->setVisible(false);
         return;
     }

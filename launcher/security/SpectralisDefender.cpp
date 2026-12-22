@@ -346,10 +346,27 @@ void SpectralisDefender::clearAlerts()
     emit alertsChanged(0);
 }
 
+bool SpectralisDefender::isEnabled() const
+{
+    return m_enabled.load(std::memory_order_relaxed);
+}
+
+void SpectralisDefender::setEnabled(bool enabled)
+{
+    const bool prev = m_enabled.exchange(enabled, std::memory_order_relaxed);
+    if (prev != enabled) {
+        emit enabledChanged(enabled);
+    }
+}
+
 DefenderNetworkAccessManager::DefenderNetworkAccessManager(QObject* parent) : QNetworkAccessManager(parent) {}
 
 QNetworkReply* DefenderNetworkAccessManager::createRequest(Operation op, const QNetworkRequest& request, QIODevice* outgoingData)
 {
+    if (!SpectralisDefender::instance().isEnabled()) {
+        return QNetworkAccessManager::createRequest(op, request, outgoingData);
+    }
+
     QString method;
     bool isUploadOrWrite = false;
     switch (op) {

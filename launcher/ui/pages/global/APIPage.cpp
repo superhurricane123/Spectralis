@@ -110,6 +110,10 @@ void APIPage::updateDefenderWarning()
     if (!m_defenderBanner) {
         return;
     }
+    if (!SpectralisDefender::instance().isEnabled()) {
+        m_defenderBanner->setVisible(false);
+        return;
+    }
     QStringList warnings;
     const QList<QPair<QString, QString>> fields = {
         { ui->baseURLEntry->text().trimmed(), QStringLiteral("POST") },

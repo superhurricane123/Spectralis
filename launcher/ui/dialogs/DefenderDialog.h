@@ -17,6 +17,7 @@
 
 #include <QDialog>
 
+class QCheckBox;
 class QLabel;
 class QPushButton;
 class QTreeWidget;
@@ -32,6 +33,7 @@ class DefenderDialog : public QDialog {
     void clearAlerts();
 
    private:
+    QCheckBox* m_enableCheck = nullptr;
     QLabel* m_summaryLabel = nullptr;
     QTreeWidget* m_tree = nullptr;
     QPushButton* m_clearBtn = nullptr;

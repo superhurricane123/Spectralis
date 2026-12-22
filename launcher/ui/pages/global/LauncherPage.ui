@@ -182,6 +182,16 @@
             </property>
            </widget>
           </item>
+          <item>
+           <widget class="QCheckBox" name="enableDefenderCheckBox">
+            <property name="toolTip">
+             <string>Shows a small non-blocking orange warning when links, APIs, or outgoing requests point to unverified or suspicious hosts.</string>
+            </property>
+            <property name="text">
+             <string>Enable Spectralis &amp;Defender (warn on suspicious external sources)</string>
+            </property>
+           </widget>
+          </item>
          </layout>
         </widget>
        </item>

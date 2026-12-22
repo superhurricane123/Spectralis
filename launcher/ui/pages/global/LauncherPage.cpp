@@ -294,6 +294,7 @@ void LauncherPage::applySettings()
     }
 
     s->set("EditInstanceOnDoubleClick", ui->editInstanceOnDoubleClick->isChecked());
+    s->set("EnableDefender", ui->enableDefenderCheckBox->isChecked());
 
     // Mods
     s->set("ModMetadataDisabled", !ui->metadataEnableBtn->isChecked());
@@ -359,6 +360,7 @@ void LauncherPage::loadSettings()
     }
 
     ui->editInstanceOnDoubleClick->setChecked(s->get("EditInstanceOnDoubleClick").toBool());
+    ui->enableDefenderCheckBox->setChecked(s->get("EnableDefender").toBool());
 
     QString renamingMode = s->get("InstRenamingMode").toString();
     ui->askToRenameDirBtn->setChecked(renamingMode == "AskEverytime");

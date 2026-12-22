@@ -15,6 +15,8 @@
 
 #pragma once
 
+#include <atomic>
+
 #include <QDateTime>
 #include <QList>
 #include <QMutex>
@@ -60,12 +62,17 @@ class SpectralisDefender : public QObject {
     int alertCount() const;
     void clearAlerts();
 
+    bool isEnabled() const;
+    void setEnabled(bool enabled);
+
    signals:
     void alertsChanged(int count);
+    void enabledChanged(bool enabled);
 
    private:
     explicit SpectralisDefender(QObject* parent = nullptr);
 
+    std::atomic<bool> m_enabled{ true };
     mutable QMutex m_mutex;
     QList<Alert> m_alerts;
 };

@@ -827,6 +827,12 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("EditInstanceOnDoubleClick", false);
         m_settings->registerSetting("SelectedInstance", QString());
 
+        // Spectralis Defender
+        auto defenderSetting = m_settings->registerSetting("EnableDefender", true);
+        SpectralisDefender::instance().setEnabled(defenderSetting->get().toBool());
+        connect(defenderSetting.get(), &Setting::SettingChanged, this,
+                [](const Setting&, const QVariant& value) { SpectralisDefender::instance().setEnabled(value.toBool()); });
+
         // Window state and geometry
         m_settings->registerSetting("MainWindowState", "");
         m_settings->registerSetting("MainWindowGeometry", "");

@@ -15,6 +15,7 @@
 
 #include "DefenderDialog.h"
 
+#include <QCheckBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
@@ -22,7 +23,9 @@
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
+#include "Application.h"
 #include "security/SpectralisDefender.h"
+#include "settings/SettingsObject.h"
 
 DefenderDialog::DefenderDialog(QWidget* parent) : QDialog(parent)
 {
@@ -41,6 +44,16 @@ DefenderDialog::DefenderDialog(QWidget* parent) : QDialog(parent)
     infoBanner->setObjectName(QStringLiteral("defenderWarningBanner"));
     infoBanner->setWordWrap(true);
     layout->addWidget(infoBanner);
+
+    m_enableCheck = new QCheckBox(tr("Enable Spectralis Defender"), this);
+    m_enableCheck->setChecked(SpectralisDefender::instance().isEnabled());
+    connect(m_enableCheck, &QCheckBox::toggled, this, [](bool checked) {
+        SpectralisDefender::instance().setEnabled(checked);
+        if (APPLICATION && APPLICATION->settings()) {
+            APPLICATION->settings()->set("EnableDefender", checked);
+        }
+    });
+    layout->addWidget(m_enableCheck);
 
     m_summaryLabel = new QLabel(this);
     layout->addWidget(m_summaryLabel);
@@ -71,13 +84,27 @@ DefenderDialog::DefenderDialog(QWidget* parent) : QDialog(parent)
     layout->addLayout(btnRow);
 
     connect(&SpectralisDefender::instance(), &SpectralisDefender::alertsChanged, this, &DefenderDialog::refreshAlerts);
+    connect(&SpectralisDefender::instance(), &SpectralisDefender::enabledChanged, this, [this](bool enabled) {
+        if (m_enableCheck) {
+            QSignalBlocker blocker(m_enableCheck);
+            m_enableCheck->setChecked(enabled);
+        }
+        refreshAlerts();
+    });
     refreshAlerts();
 }
 
 void DefenderDialog::refreshAlerts()
 {
     m_tree->clear();
+    const bool enabled = SpectralisDefender::instance().isEnabled();
     const auto list = SpectralisDefender::instance().alerts();
+
+    if (!enabled) {
+        m_summaryLabel->setText(tr("Spectralis Defender is currently disabled. You can re-enable it above or in Settings -> Launcher."));
+        m_clearBtn->setEnabled(!list.isEmpty());
+        return;
+    }
 
     if (list.isEmpty()) {
         m_summaryLabel->setText(tr("No unusual outgoing destinations detected during this session."));

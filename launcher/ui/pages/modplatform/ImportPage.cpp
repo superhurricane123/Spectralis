@@ -130,19 +130,23 @@ void ImportPage::updateState()
         return;
     }
     if (m_defenderBanner) {
-        const QString rawInput = ui->modpackEdit->text().trimmed();
-        const QUrl checkUrl = QUrl::fromUserInput(rawInput);
-        if (!rawInput.isEmpty() && !checkUrl.isLocalFile() && checkUrl.scheme() != QStringLiteral("curseforge")) {
-            const auto verdict = SpectralisDefender::inspectUrl(checkUrl, QStringLiteral("GET"));
-            if (verdict.suspicious) {
-                m_defenderBanner->setText(
-                    tr("⚠ Spectralis Defender: %1 — you can still add this pack if you trust the source.").arg(verdict.reason));
-                m_defenderBanner->setVisible(true);
+        if (!SpectralisDefender::instance().isEnabled()) {
+            m_defenderBanner->setVisible(false);
+        } else {
+            const QString rawInput = ui->modpackEdit->text().trimmed();
+            const QUrl checkUrl = QUrl::fromUserInput(rawInput);
+            if (!rawInput.isEmpty() && !checkUrl.isLocalFile() && checkUrl.scheme() != QStringLiteral("curseforge")) {
+                const auto verdict = SpectralisDefender::inspectUrl(checkUrl, QStringLiteral("GET"));
+                if (verdict.suspicious) {
+                    m_defenderBanner->setText(
+                        tr("⚠ Spectralis Defender: %1 — you can still add this pack if you trust the source.").arg(verdict.reason));
+                    m_defenderBanner->setVisible(true);
+                } else {
+                    m_defenderBanner->setVisible(false);
+                }
             } else {
                 m_defenderBanner->setVisible(false);
             }
-        } else {
-            m_defenderBanner->setVisible(false);
         }
     }
     if (ui->modpackEdit->hasAcceptableInput()) {

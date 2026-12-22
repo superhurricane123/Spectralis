@@ -32,6 +32,7 @@
 
 #include "Application.h"
 #include "InstanceList.h"
+#include "security/SpectralisDefender.h"
 #include "settings/SettingsObject.h"
 #include "ui/dialogs/CustomMessageBox.h"
 
@@ -178,7 +179,7 @@ void LauncherMigrationDialog::populateTree()
         item->setText(1, info.launcherName);
         item->setText(2, info.displayVersion());
 
-        if (!info.warningNote.isEmpty()) {
+        if (SpectralisDefender::instance().isEnabled() && !info.warningNote.isEmpty()) {
             item->setText(3, QStringLiteral("⚠ ") + info.warningNote);
             item->setForeground(3, QColor(QStringLiteral("#F59E0B")));
             item->setToolTip(3, tr("Spectralis Defender noticed an unusual command or URL in this instance. "
