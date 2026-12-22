@@ -321,6 +321,9 @@ bool AccountData::resumeStateFromV3(QJsonObject data)
     }
 
     validity_ = minecraftProfile.validity;
+    if (type == AccountType::Offline) {
+        accountState = AccountState::Online;
+    }
     return true;
 }
 

@@ -54,6 +54,7 @@
    </attribute>
    <addaction name="actionAddMicrosoft"/>
    <addaction name="actionAddOffline"/>
+   <addaction name="actionEditOffline"/>
    <addaction name="actionRefresh"/>
    <addaction name="actionRemove"/>
    <addaction name="actionSetDefault"/>
@@ -92,6 +93,14 @@
   <action name="actionAddOffline">
    <property name="text">
     <string>Add &amp;Offline</string>
+   </property>
+  </action>
+  <action name="actionEditOffline">
+   <property name="text">
+    <string>&amp;Edit Username</string>
+   </property>
+   <property name="toolTip">
+    <string>Change the username of the selected offline account</string>
    </property>
   </action>
   <action name="actionRefresh">

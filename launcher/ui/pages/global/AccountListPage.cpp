@@ -55,7 +55,7 @@ AccountListPage::AccountListPage(QWidget* parent) : QMainWindow(parent), ui(new 
     ui->setupUi(this);
     ui->listView->setEmptyString(
         tr("Welcome!\n"
-           "If you're new here, you can select the \"Add Microsoft\" button to link your Microsoft account."));
+           "You can select \"Add Microsoft\" to link your Microsoft account, or \"Add Offline\" to create an offline profile."));
     ui->listView->setEmptyMode(VersionListView::String);
     ui->listView->setContextMenuPolicy(Qt::CustomContextMenu);
 
@@ -140,14 +140,6 @@ void AccountListPage::on_actionAddMicrosoft_triggered()
 
 void AccountListPage::on_actionAddOffline_triggered()
 {
-    if (!m_accounts->anyAccountIsValid()) {
-        QMessageBox::warning(this, tr("Error"),
-                             tr("You must add a Microsoft account that owns Minecraft before you can add an offline account."
-                                "<br><br>"
-                                "If you have lost your account you can contact Microsoft for support."));
-        return;
-    }
-
     ChooseOfflineNameDialog dialog(tr("Please enter your desired username to add your offline account."), this);
     if (dialog.exec() != QDialog::Accepted) {
         return;
@@ -160,6 +152,28 @@ void AccountListPage::on_actionAddOffline_triggered()
             m_accounts->setDefaultAccount(account);
         }
     }
+}
+
+void AccountListPage::on_actionEditOffline_triggered()
+{
+    QModelIndexList selection = ui->listView->selectionModel()->selectedIndexes();
+    if (selection.isEmpty()) {
+        return;
+    }
+    QModelIndex selected = selection.first();
+    MinecraftAccountPtr account = selected.data(AccountList::PointerRole).value<MinecraftAccountPtr>();
+    if (!account || account->accountType() != AccountType::Offline) {
+        return;
+    }
+
+    ChooseOfflineNameDialog dialog(tr("Please enter the new username for this offline account."), this);
+    dialog.setWindowTitle(tr("Edit Offline Account"));
+    dialog.setUsername(account->profileName());
+    if (dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+
+    account->setOfflineUsername(dialog.getUsername());
 }
 
 void AccountListPage::on_actionRemove_triggered()
@@ -223,6 +237,7 @@ void AccountListPage::updateButtonStates()
     }
     ui->actionRemove->setEnabled(accountIsReady);
     ui->actionSetDefault->setEnabled(accountIsReady);
+    ui->actionEditOffline->setEnabled(accountIsReady && !accountIsOnline);
     ui->actionManageSkins->setEnabled(accountIsReady && accountIsOnline);
     ui->actionRefresh->setEnabled(accountIsReady && accountIsOnline);
 

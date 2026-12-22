@@ -86,7 +86,23 @@ MinecraftAccountPtr MinecraftAccount::createOffline(const QString& username)
     account->data.minecraftProfile.id = uuidFromUsername(username).toString(QUuid::Id128);
     account->data.minecraftProfile.name = username;
     account->data.minecraftProfile.validity = Validity::Certain;
+    account->data.validity_ = Validity::Certain;
+    account->data.accountState = AccountState::Online;
     return account;
+}
+
+void MinecraftAccount::setOfflineUsername(const QString& username)
+{
+    if (data.type != AccountType::Offline || username.isEmpty()) {
+        return;
+    }
+    data.yggdrasilToken.extra["userName"] = username;
+    data.minecraftProfile.id = uuidFromUsername(username).toString(QUuid::Id128);
+    data.minecraftProfile.name = username;
+    data.minecraftProfile.validity = Validity::Certain;
+    data.validity_ = Validity::Certain;
+    data.accountState = AccountState::Online;
+    emit changed();
 }
 
 QJsonObject MinecraftAccount::saveToJson() const
@@ -212,6 +228,9 @@ bool MinecraftAccount::shouldRefresh() const
      * Don't refresh broken accounts.
      * Refresh accounts that would expire in the next 12 hours (fresh token validity is 24 hours).
      */
+    if (accountType() == AccountType::Offline) {
+        return false;
+    }
     if (isInUse()) {
         return false;
     }
@@ -249,9 +268,14 @@ void MinecraftAccount::fillSession(AuthSessionPtr session)
     session->uuid = data.profileId();
     if (session->uuid.isEmpty())
         session->uuid = uuidFromUsername(session->player_name).toString(QUuid::Id128);
-    // 'legacy' or 'mojang', depending on account type
+    // 'msa' or 'offline', depending on account type
     session->user_type = typeString();
-    if (!session->access_token.isEmpty()) {
+    if (accountType() == AccountType::Offline) {
+        if (session->access_token.isEmpty()) {
+            session->access_token = "0";
+        }
+        session->session = "-";
+    } else if (!session->access_token.isEmpty()) {
         session->session = "token:" + data.accessToken() + ":" + data.profileId();
     } else {
         session->session = "-";
