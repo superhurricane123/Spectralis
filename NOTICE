@@ -1,0 +1,24 @@
+Spectralis — Open-Source Minecraft Launcher
+Copyright (C) 2026 Spectralis Contributors
+
+This software is an independent fork of Prism Launcher, which itself is derived
+from PolyMC and MultiMC.
+
+Upstream projects and original authors:
+- Prism Launcher (https://github.com/PrismLauncher/PrismLauncher)
+  Copyright (C) 2022-2026 Prism Launcher Contributors
+  Licensed under GNU General Public License v3.0 (GPL-3.0-only)
+
+- PolyMC
+  Copyright (C) 2021-2022 PolyMC Contributors
+  Licensed under GNU General Public License v3.0 (GPL-3.0-only)
+
+- MultiMC (https://github.com/MultiMC/Launcher)
+  Copyright (C) 2012-2021 MultiMC Contributors
+  Licensed under Apache License 2.0
+
+Third-party libraries and dependencies are credited in COPYING.md and in the
+respective subdirectories under libraries/.
+
+NOT AN OFFICIAL MINECRAFT PRODUCT.
+NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.

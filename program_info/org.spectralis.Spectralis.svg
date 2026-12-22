@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E2229"/>
+      <stop offset="100%" stop-color="#121418"/>
+    </linearGradient>
+    <linearGradient id="prismFill" x1="20%" y1="10%" x2="80%" y2="95%">
+      <stop offset="0%" stop-color="#2D333E"/>
+      <stop offset="100%" stop-color="#1B1E24"/>
+    </linearGradient>
+    <linearGradient id="prismFacet" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.02"/>
+    </linearGradient>
+    <linearGradient id="beamIn" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#ECF0F1" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#ECF0F1" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="rayEmerald" x1="0%" y1="0%" x2="100%" y2="30%">
+      <stop offset="0%" stop-color="#1BD96A"/>
+      <stop offset="100%" stop-color="#1BD96A" stop-opacity="0.88"/>
+    </linearGradient>
+    <linearGradient id="rayCyan" x1="0%" y1="0%" x2="100%" y2="30%">
+      <stop offset="0%" stop-color="#2DD4BF"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.88"/>
+    </linearGradient>
+    <linearGradient id="rayViolet" x1="0%" y1="0%" x2="100%" y2="30%">
+      <stop offset="0%" stop-color="#A78BFA"/>
+      <stop offset="100%" stop-color="#818CF8" stop-opacity="0.85"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded dark container -->
+  <rect x="12" y="12" width="232" height="232" rx="52" ry="52" fill="url(#bgGrad)" stroke="#333740" stroke-width="4"/>
+
+  <!-- Subtle inner ambient glow -->
+  <circle cx="152" cy="136" r="64" fill="#1BD96A" fill-opacity="0.07"/>
+
+  <!-- Incoming white light ray -->
+  <polygon points="24,148 92,118 96,128 24,160" fill="url(#beamIn)"/>
+
+  <!-- Dispersed spectral rays emerging from prism -->
+  <polygon points="154,104 232,82 232,100 162,118" fill="url(#rayEmerald)"/>
+  <polygon points="162,118 232,110 232,128 170,132" fill="url(#rayCyan)"/>
+  <polygon points="170,132 232,138 232,156 178,146" fill="url(#rayViolet)"/>
+
+  <!-- Main geometric triangular prism -->
+  <polygon points="124,48 54,186 194,186" fill="url(#prismFill)" stroke="#ECF0F1" stroke-width="8" stroke-linejoin="round"/>
+
+  <!-- Left geometric facet highlight -->
+  <polygon points="124,56 62,180 124,154" fill="url(#prismFacet)"/>
+
+  <!-- Internal refraction beam -->
+  <polygon points="94,119 154,104 176,144 96,129" fill="#ECF0F1" fill-opacity="0.18"/>
+
+  <!-- Accent emerald edge glow on prism apex -->
+  <path d="M 124,48 L 194,186" stroke="#1BD96A" stroke-width="4" stroke-linecap="round" stroke-opacity="0.65"/>
+</svg>

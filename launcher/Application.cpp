@@ -1095,14 +1095,15 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
                               "\n"
                               "This likely means that a update attempt failed. Please ensure your installation is in working order before "
                               "proceeding.\n"
-                              "Check the Prism Launcher updater log at: \n"
+                              "Check the %8 updater log at: \n"
                               "%7\n"
                               "for details on the last update attempt.\n"
                               "\n"
                               "To delete this lock and proceed select \"Ignore\" below.")
                                .arg(updateLock.absoluteFilePath())
                                .arg(timestamp.toString(Qt::ISODate), from, to, target, lockDataPath)
-                               .arg(updateLogPath);
+                               .arg(updateLogPath)
+                               .arg(BuildConfig.LAUNCHER_DISPLAYNAME);
             auto msgBox = QMessageBox(QMessageBox::Warning, tr("Update In Progress"), infoMsg, QMessageBox::Ignore | QMessageBox::Abort);
             msgBox.setDefaultButton(QMessageBox::Abort);
             msgBox.setModal(true);
@@ -1135,10 +1136,11 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
                               "\n"
                               "Please ensure your installation is in working order before "
                               "proceeding.\n"
-                              "Check the Prism Launcher updater log at: \n"
+                              "Check the %2 updater log at: \n"
                               "%1\n"
                               "for details on the last update attempt.")
-                               .arg(updateLogPath);
+                               .arg(updateLogPath)
+                               .arg(BuildConfig.LAUNCHER_DISPLAYNAME);
             auto msgBox = QMessageBox(QMessageBox::Warning, tr("Update Failed"), infoMsg, QMessageBox::Ignore | QMessageBox::Abort);
             msgBox.setDefaultButton(QMessageBox::Abort);
             msgBox.setModal(true);
@@ -1170,11 +1172,12 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             auto infoMsg = tr("Update succeeded\n"
                               "\n"
                               "You are now running %1 .\n"
-                              "Check the Prism Launcher updater log at: \n"
+                              "Check the %3 updater log at: \n"
                               "%2\n"
                               "for details.")
                                .arg(BuildConfig.printableVersionString())
-                               .arg(updateLogPath);
+                               .arg(updateLogPath)
+                               .arg(BuildConfig.LAUNCHER_DISPLAYNAME);
             auto* msgBox = new QMessageBox(QMessageBox::Information, tr("Update Succeeded"), infoMsg, QMessageBox::Ok);
             msgBox->setDefaultButton(QMessageBox::Ok);
             auto res = FS::read(updateLogPath);

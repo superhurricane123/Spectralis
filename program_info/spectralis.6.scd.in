@@ -1,0 +1,78 @@
+@Launcher_APP_BINARY_NAME@(6)
+
+
+# NAME
+
+@Launcher_APP_BINARY_NAME@ - an open-source launcher and instance manager for Minecraft.
+
+
+# SYNOPSIS
+
+*@Launcher_APP_BINARY_NAME@* [OPTIONS...]
+
+
+# DESCRIPTION
+
+@Launcher_DisplayName@ is an open-source Minecraft launcher forked from Prism Launcher
+that allows you to easily manage multiple installations of Minecraft at once.
+It supports Modrinth, CurseForge, FTB, Technic, and ATLauncher modpacks,
+multiple mod loaders (Fabric, Forge, NeoForge, Quilt, LiteLoader), and both
+Microsoft and offline accounts.
+
+# OPTIONS
+
+*-d, --dir*=DIRECTORY
+	Use DIRECTORY as the @Launcher_DisplayName@ data root.
+
+*-l, --launch*=INSTANCE_ID
+	Launch the instance specified by INSTANCE_ID.
+
+*--show*=INSTANCE_ID
+	Show the configuration window of the instance specified by INSTANCE_ID.
+
+*--alive*
+	Write a small 'live.check' file after @Launcher_DisplayName@ starts.
+
+*-h, --help*
+	Display help text and exit.
+
+*-v, --version*
+	Display program version and exit.
+
+*-a, --profile*=PROFILE
+	Use the account specified by PROFILE (only valid in combination with --launch).
+
+# ENVIRONMENT
+
+The behavior of the launcher can be customized by the following environment
+variables, besides other common Qt variables:
+
+*SPECTRALIS_DATA_DIR*
+	Overrides the default data directory used by @Launcher_DisplayName@.
+
+*QT_LOGGING_RULES*
+	Specifies which logging categories are shown in the logs. One can
+	enable/disable multiple categories by separating them with a semicolon (;).
+
+*QT_MESSAGE_PATTERN*
+	Specifies the format in which the console output will be shown.
+
+# EXIT STATUS
+
+*0*
+	Success
+
+*1*
+	Failure (syntax or usage error; configuration error; unexpected error).
+
+# BUGS
+
+@Launcher_BUG_TRACKER_URL@
+
+# RESOURCES
+
+GitHub: @Launcher_Git@
+
+# AUTHORS
+
+@Launcher_Authors@

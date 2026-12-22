@@ -1,116 +1,75 @@
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="/program_info/org.prismlauncher.PrismLauncher.logo-darkmode.svg">
-  <source media="(prefers-color-scheme: light)" srcset="/program_info/org.prismlauncher.PrismLauncher.logo.svg">
-  <img alt="Prism Launcher" src="/program_info/org.prismlauncher.PrismLauncher.logo.svg" width="40%">
-</picture>
-</p>
+# Spectralis
 
-<p align="center">
-  Prism Launcher is a custom launcher for Minecraft that allows you to easily manage multiple installations of Minecraft at once.<br />
-  <br />This is a <b>fork</b> of the MultiMC Launcher and is <b>not</b> endorsed by it.
-</p>
+> **Legal Notice:** **NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.**  
+> Spectralis is an independent open-source fork of [Prism Launcher](https://github.com/PrismLauncher/PrismLauncher), licensed under **GPL-3.0-only**. It is not affiliated with or endorsed by Mojang, Microsoft, Prism Launcher, PolyMC, MultiMC, Modrinth, or CurseForge. See [LEGAL.md](LEGAL.md) and [NOTICE](NOTICE) for full compliance details.
 
-## Installation
+**Spectralis** is a modern, open-source Minecraft launcher for **Windows** and **Linux**, forked from **Prism Launcher 12.0.0** and built with C++23 and Qt 6 Widgets.
 
-- All downloads and instructions for Prism Launcher can be found on our [Website](https://prismlauncher.org/download).
-- Last build status can be found in the [GitHub Actions](https://github.com/PrismLauncher/PrismLauncher/actions) tab (this also includes the pull requests status).
+## Key Differences from Upstream Prism Launcher
 
-<p align="center">
-<a href="https://repology.org/project/prismlauncher/versions">
-    <img src="https://repology.org/badge/vertical-allrepos/prismlauncher.svg?columns=3" alt="Packaging status">
-</a>
-</p>
+- **Full Brand & Data Isolation:** Separate application identity (`Spectralis`, `org.spectralis.Spectralis`), executables (`spectralis` / `spectralis.exe`), and data directories (`%APPDATA%\Spectralis` on Windows, `~/.local/share/Spectralis` on Linux) so it never conflicts with an existing Prism Launcher installation.
+- **Unrestricted Offline Profiles (with Full Microsoft Auth):** Official Microsoft (MSA/OAuth) login remains fully supported, while offline profiles can be created and used independently. *(Implemented in Stage 2.)*
+- **Modern Dark Minimalist UI:** Modrinth-inspired dark aesthetic, custom SVG icon theme, redesigned sidebar navigation, and modern instance cards built purely with native Qt 6 Widgets and QSS. *(Implemented in Stages 3–4.)*
+- **100% Core Launcher Compatibility:** Preserves Prism Launcher's mod platforms (Modrinth, CurseForge, FTB, Technic, ATLauncher), mod loaders (Fabric, Forge, NeoForge, Quilt, LiteLoader), Java manager, log viewer, import/export, and metadata servers.
 
-### Development Builds
+## Building from Source
 
-Please understand that these builds are not intended for most users. There may be bugs, and other instabilities. You have been warned.
+### Prerequisites
 
-There are development builds available through:
+- **C++23 compiler** (Clang, GCC, or MSVC)
+- **Qt 6.8+** (`Core`, `Widgets`, `Network`, `NetworkAuth`, `Xml`, `Concurrent`, `OpenGL`, `Svg`, `ImageFormats`, `Test`)
+- **CMake 3.25+**, **Ninja**, **Extra CMake Modules (ECM)**
+- **Java 17 JDK** (for the Java launcher components under `libraries/launcher` and `libraries/javacheck`)
+- **Libraries:** `cmark`, `libarchive`, `libqrencode`, `tomlplusplus >= 3.2.0`, `zlib`
 
-- [GitHub Actions](https://github.com/PrismLauncher/PrismLauncher/actions) (includes builds from pull requests opened by contributors)
-- [nightly.link](https://prismlauncher.org/nightly) (this will always point only to the latest version of develop)
+### Windows (MSYS2 CLANG64)
 
-These have debug information in the binaries, so their file sizes are relatively larger.
+```bash
+pacman -S --needed \
+  git mingw-w64-clang-x86_64-toolchain mingw-w64-clang-x86_64-cmake \
+  mingw-w64-clang-x86_64-ninja mingw-w64-clang-x86_64-pkgconf \
+  mingw-w64-clang-x86_64-extra-cmake-modules mingw-w64-clang-x86_64-qt6-base \
+  mingw-w64-clang-x86_64-qt6-imageformats mingw-w64-clang-x86_64-qt6-networkauth \
+  mingw-w64-clang-x86_64-qt6-svg mingw-w64-clang-x86_64-cmark \
+  mingw-w64-clang-x86_64-libarchive mingw-w64-clang-x86_64-qrencode \
+  mingw-w64-clang-x86_64-tomlplusplus mingw-w64-clang-x86_64-zlib
 
-Prebuilt Development builds are provided for **Linux**, **Windows** and **macOS**.
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
 
-On Linux, we also offer our own [Flatpak nightly repository](https://github.com/PrismLauncher/flatpak). Most software centers are able to install it by opening [this link](https://flatpak.prismlauncher.org/prismlauncher-nightly.flatpakref).
+### Linux (Ubuntu / Debian)
 
-## Community & Support
+```bash
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
 
-Feel free to create a GitHub issue if you find a bug or want to suggest a new feature. We have multiple community spaces where other community members can help you:
+## API Keys Configuration (Microsoft Auth & CurseForge)
 
-- **Our Discord server:**
+Spectralis does **not** hardcode private third-party API keys in source code. To enable Microsoft login and CurseForge browsing in your own builds or CI workflows, pass your keys via CMake cache variables or environment variables / GitHub Actions Secrets:
 
-[![Prism Launcher Discord server](https://discordapp.com/api/guilds/1031648380885147709/widget.png?style=banner3)](https://prismlauncher.org/discord)
+| Feature | CMake Variable | Environment / GitHub Secret |
+| --- | --- | --- |
+| Microsoft Login (MSA) | `-DLauncher_MSA_CLIENT_ID=<id>` | `LAUNCHER_MSA_CLIENT_ID` |
+| CurseForge API | `-DLauncher_CURSEFORGE_API_KEY=<key>` | `LAUNCHER_CURSEFORGE_API_KEY` |
 
-- **Our Matrix space:**
+Example:
+```bash
+cmake -S . -B build -G Ninja \
+  -DLauncher_MSA_CLIENT_ID="$LAUNCHER_MSA_CLIENT_ID" \
+  -DLauncher_CURSEFORGE_API_KEY="$LAUNCHER_CURSEFORGE_API_KEY"
+```
 
-[![Prism Launcher Space](https://img.shields.io/matrix/prismlauncher:matrix.org?style=for-the-badge&label=Matrix%20Space&logo=matrix&color=purple)](https://prismlauncher.org/matrix)
+## Legal, Privacy, and Security
 
-- **Our Subreddit:**
+- **License:** [GPL-3.0-only](LICENSE) (see also [COPYING.md](COPYING.md) and [NOTICE](NOTICE))
+- **Legal & Trademarks:** [LEGAL.md](LEGAL.md)
+- **Privacy Policy:** [PRIVACY.md](PRIVACY.md)
+- **Security Policy:** [SECURITY.md](SECURITY.md)
 
-[![r/PrismLauncher](https://img.shields.io/reddit/subreddit-subscribers/prismlauncher?style=for-the-badge&logo=reddit)](https://prismlauncher.org/reddit)
+## Credits & Acknowledgements
 
-## Translations
-
-The translation effort for Prism Launcher is hosted on [Weblate](https://hosted.weblate.org/projects/prismlauncher/launcher/) and information about translating Prism Launcher is available at <https://github.com/PrismLauncher/Translations>.
-
-## Building
-
-If you want to build Prism Launcher yourself, check the [build instructions](https://prismlauncher.org/wiki/development/build-instructions).
-
-## Sponsors & Partners
-
-We thank all the wonderful backers over at Open Collective! Support Prism Launcher by [becoming a backer](https://opencollective.com/prismlauncher).
-
-[![OpenCollective Backers](https://opencollective.com/prismlauncher/backers.svg?width=890&limit=1000)](https://opencollective.com/prismlauncher#backers)
-
-Thanks to JetBrains for providing us a few licenses for all their products, as part of their [Open Source program](https://www.jetbrains.com/opensource/).
-
-<a href="https://jb.gg/OpenSource">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://www.jetbrains.com/company/brand/img/logo_jb_dos_4.svg">
-  <source media="(prefers-color-scheme: light)" srcset="https://resources.jetbrains.com/storage/products/company/brand/logos/jetbrains.svg">
-  <img alt="JetBrains logo" src="https://resources.jetbrains.com/storage/products/company/brand/logos/jetbrains.svg" width="40%">
-</picture>
-</a>
-
-Thanks to Weblate for hosting our translation efforts.
-
-<a href="https://hosted.weblate.org/engage/prismlauncher/">
-<img src="https://hosted.weblate.org/widgets/prismlauncher/-/open-graph.png" alt="Translation status" width="300" />
-</a>
-
-Thanks to Netlify for providing us their excellent web services, as part of their [Open Source program](https://www.netlify.com/open-source/).
-
-<a href="https://www.netlify.com"> <img src="https://www.netlify.com/v3/img/components/netlify-color-accent.svg" alt="Deploys by Netlify" /> </a>
-
-Thanks to the awesome people over at [MacStadium](https://www.macstadium.com/), for providing M1-Macs for development purposes!
-
-<a href="https://www.macstadium.com"><img src="https://uploads-ssl.webflow.com/5ac3c046c82724970fc60918/5c019d917bba312af7553b49_MacStadium-developerlogo.png" alt="Powered by MacStadium" width="300"></a>
-
-## Forking/Redistributing/Custom builds policy
-
-You are free to fork, redistribute and provide custom builds as long as you follow the terms of the [license](LICENSE) (this is a legal responsibility), and if you made code changes rather than just packaging a custom build, please do the following as a basic courtesy:
-
-- Make it clear that your fork is not Prism Launcher and is not endorsed by or affiliated with the Prism Launcher project (<https://prismlauncher.org>).
-- Go through [CMakeLists.txt](CMakeLists.txt) and change Prism Launcher's API keys to your own or set them to empty strings (`""`) to disable them (this way the program will still compile but the functionality requiring those keys will be disabled).
-
-If you have any questions or want any clarification on the above conditions please make an issue and ask us.
-
-If you are just building Prism Launcher for your distribution, please make sure to set the `Launcher_BUILD_PLATFORM` to a slug representing your distribution. Examples are `archlinux`, `fedora` and `nixpkgs`.
-
-Note that if you build this software without removing the provided API keys in [CMakeLists.txt](CMakeLists.txt) you are accepting the following terms and conditions:
-
-- [Microsoft Identity Platform Terms of Use](https://docs.microsoft.com/en-us/legal/microsoft-identity-platform/terms-of-use)
-- [CurseForge 3rd Party API Terms and Conditions](https://support.curseforge.com/en/support/solutions/articles/9000207405-curse-forge-3rd-party-api-terms-and-conditions)
-
-If you do not agree with these terms and conditions, then remove the associated API keys from the [CMakeLists.txt](CMakeLists.txt) file by setting them to an empty string (`""`).
-
-## License [![https://github.com/PrismLauncher/PrismLauncher/blob/develop/LICENSE](https://img.shields.io/github/license/PrismLauncher/PrismLauncher?label=License&logo=gnu&color=C4282D)](LICENSE)
-
-All launcher code is available under the GPL-3.0-only license.
-
-The logo and related assets are under the CC BY-SA 4.0 license.
+Spectralis is built on the work of the **Prism Launcher**, **PolyMC**, and **MultiMC** communities. Thank you to all upstream contributors for building and maintaining this open-source foundation.
