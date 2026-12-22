@@ -33,9 +33,9 @@ bool domainMatches(const QString& host, const QString& suffix)
 QString sanitizeUrlForDisplay(const QUrl& url)
 {
     QUrl clean = url;
-    clean.setUserInfo({});
-    clean.setQuery({});
-    clean.setFragment({});
+    clean.setUserInfo(QString());
+    clean.setQuery(QString());
+    clean.setFragment(QString());
     return clean.toString();
 }
 
