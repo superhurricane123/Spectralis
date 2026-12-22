@@ -83,6 +83,7 @@
 #include "ui/themes/ThemeManager.h"
 
 #include "ApplicationMessage.h"
+#include "security/SpectralisDefender.h"
 
 #include <algorithm>
 #include <iostream>
@@ -943,7 +944,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
     // initialize network access and proxy setup
     {
-        m_network.reset(new QNetworkAccessManager());
+        m_network.reset(new DefenderNetworkAccessManager());
         QString proxyTypeStr = settings()->get("ProxyType").toString();
         QString addr = settings()->get("ProxyAddr").toString();
         int port = settings()->get("ProxyPort").value<qint16>();

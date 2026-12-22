@@ -45,6 +45,8 @@ class ImportPage;
 }
 
 class NewInstanceDialog;
+class QLabel;
+class QPushButton;
 
 class ImportPage : public QWidget, public BasePage {
     Q_OBJECT
@@ -72,5 +74,7 @@ class ImportPage : public QWidget, public BasePage {
    private:
     Ui::ImportPage* ui = nullptr;
     NewInstanceDialog* dialog = nullptr;
+    QLabel* m_defenderBanner = nullptr;
+    QPushButton* m_migrateLaunchersBtn = nullptr;
     QMap<QString, QString> m_extra_info = {};
 };

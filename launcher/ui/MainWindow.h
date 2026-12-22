@@ -252,6 +252,9 @@ class MainWindow : public QMainWindow {
     void refreshShellIcons();
     void quickAddOfflineAccount();
     void quickAddMicrosoftAccount();
+    void openLauncherMigration();
+    void openDefenderDialog();
+    void updateDefenderBadge(int count);
 
    private:
     Ui::MainWindow* ui;
@@ -272,6 +275,7 @@ class MainWindow : public QMainWindow {
     QFrame* m_sidebar = nullptr;
     QToolButton* m_navHomeBtn = nullptr;
     QToolButton* m_navAddBtn = nullptr;
+    QToolButton* m_navMigrateBtn = nullptr;
     QToolButton* m_navFoldersBtn = nullptr;
     QToolButton* m_navSettingsBtn = nullptr;
     QToolButton* m_navMoreBtn = nullptr;
@@ -283,6 +287,7 @@ class MainWindow : public QMainWindow {
     QLabel* m_instanceCountLabel = nullptr;
     QLineEdit* m_searchEdit = nullptr;
     QTimer* m_searchTimer = nullptr;
+    QPushButton* m_defenderBtn = nullptr;
     QComboBox* m_sortCombo = nullptr;
 
     QFrame* m_contextBar = nullptr;

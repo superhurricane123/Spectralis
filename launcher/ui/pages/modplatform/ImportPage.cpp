@@ -40,11 +40,15 @@
 #include "ui_ImportPage.h"
 
 #include <QFileDialog>
+#include <QLabel>
 #include <QMimeDatabase>
+#include <QPushButton>
 #include <QValidator>
 #include <utility>
 
+#include "security/SpectralisDefender.h"
 #include "ui/dialogs/CustomMessageBox.h"
+#include "ui/dialogs/LauncherMigrationDialog.h"
 #include "ui/dialogs/NewInstanceDialog.h"
 
 #include "modplatform/flame/FlameAPI.h"
@@ -75,6 +79,25 @@ ImportPage::ImportPage(NewInstanceDialog* dialog, QWidget* parent) : QWidget(par
 {
     ui->setupUi(this);
     ui->modpackEdit->setValidator(new UrlValidator(ui->modpackEdit));
+
+    // Small non-blocking orange Defender warning banner (user can still import!)
+    m_defenderBanner = new QLabel(this);
+    m_defenderBanner->setObjectName(QStringLiteral("defenderWarningBanner"));
+    m_defenderBanner->setWordWrap(true);
+    m_defenderBanner->setVisible(false);
+    ui->verticalLayout->insertWidget(0, m_defenderBanner);
+
+    m_migrateLaunchersBtn = new QPushButton(QIcon::fromTheme(QStringLiteral("export")), tr("Import Instances from Other Launchers..."), this);
+    m_migrateLaunchersBtn->setCursor(Qt::PointingHandCursor);
+    connect(m_migrateLaunchersBtn, &QPushButton::clicked, this, [this]() {
+        LauncherMigrationDialog dlg(this);
+        if (dlg.exec() == QDialog::Accepted && this->dialog) {
+            this->dialog->reject();
+        }
+    });
+    ui->verticalLayout->addSpacing(8);
+    ui->verticalLayout->addWidget(m_migrateLaunchersBtn, 0, Qt::AlignHCenter);
+
     connect(ui->modpackEdit, &QLineEdit::textChanged, this, &ImportPage::updateState);
 }
 
@@ -91,6 +114,9 @@ bool ImportPage::shouldDisplay() const
 void ImportPage::retranslate()
 {
     ui->retranslateUi(this);
+    if (m_migrateLaunchersBtn) {
+        m_migrateLaunchersBtn->setText(tr("Import Instances from Other Launchers..."));
+    }
 }
 
 void ImportPage::openedImpl()
@@ -102,6 +128,22 @@ void ImportPage::updateState()
 {
     if (!isOpened) {
         return;
+    }
+    if (m_defenderBanner) {
+        const QString rawInput = ui->modpackEdit->text().trimmed();
+        const QUrl checkUrl = QUrl::fromUserInput(rawInput);
+        if (!rawInput.isEmpty() && !checkUrl.isLocalFile() && checkUrl.scheme() != QStringLiteral("curseforge")) {
+            const auto verdict = SpectralisDefender::inspectUrl(checkUrl, QStringLiteral("GET"));
+            if (verdict.suspicious) {
+                m_defenderBanner->setText(
+                    tr("⚠ Spectralis Defender: %1 — you can still add this pack if you trust the source.").arg(verdict.reason));
+                m_defenderBanner->setVisible(true);
+            } else {
+                m_defenderBanner->setVisible(false);
+            }
+        } else {
+            m_defenderBanner->setVisible(false);
+        }
     }
     if (ui->modpackEdit->hasAcceptableInput()) {
         QString input = ui->modpackEdit->text().trimmed();

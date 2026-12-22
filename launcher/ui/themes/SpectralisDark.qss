@@ -892,3 +892,30 @@ InstanceView {
     border: none;
 }
 
+/* Spectralis Defender — compact non-blocking orange warning badge & banner */
+QLabel#defenderWarningBanner {
+    background-color: rgba(245, 158, 11, 0.14);
+    color: #FBBF24;
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+}
+
+QPushButton#defenderAlertPill {
+    background-color: rgba(245, 158, 11, 0.16);
+    color: #FBBF24;
+    border: 1px solid rgba(245, 158, 11, 0.60);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    min-height: 22px;
+}
+
+QPushButton#defenderAlertPill:hover {
+    background-color: rgba(245, 158, 11, 0.26);
+    border-color: #F59E0B;
+}
+
+

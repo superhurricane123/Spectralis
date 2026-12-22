@@ -101,6 +101,9 @@
 #include "ui/dialogs/AboutDialog.h"
 #include "ui/dialogs/ChooseOfflineNameDialog.h"
 #include "ui/dialogs/CopyInstanceDialog.h"
+#include "ui/dialogs/DefenderDialog.h"
+#include "ui/dialogs/LauncherMigrationDialog.h"
+#include "security/SpectralisDefender.h"
 #include "ui/dialogs/CreateShortcutDialog.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/ExportInstanceDialog.h"
@@ -521,6 +524,14 @@ void MainWindow::setupModernShell()
     connect(m_navAddBtn, &QToolButton::clicked, ui->actionAddInstance, &QAction::trigger);
     sideLayout->addWidget(m_navAddBtn, 0, Qt::AlignHCenter);
 
+    m_navMigrateBtn = makeNavBtn(QStringLiteral("export"), tr("Import from Other Launchers"));
+    connect(m_navMigrateBtn, &QToolButton::clicked, this, &MainWindow::openLauncherMigration);
+    sideLayout->addWidget(m_navMigrateBtn, 0, Qt::AlignHCenter);
+
+    auto* actionImportOtherLaunchers = new QAction(QIcon::fromTheme(QStringLiteral("export")), tr("Import from Other Launchers..."), this);
+    connect(actionImportOtherLaunchers, &QAction::triggered, this, &MainWindow::openLauncherMigration);
+    ui->fileMenu->insertAction(ui->actionCopyInstance, actionImportOtherLaunchers);
+
     m_navFoldersBtn = makeNavBtn(QStringLiteral("viewfolder"), tr("Folders"));
     m_navFoldersBtn->setMenu(ui->foldersMenu);
     m_navFoldersBtn->setPopupMode(QToolButton::InstantPopup);
@@ -535,6 +546,8 @@ void MainWindow::setupModernShell()
     m_navMoreMenu->addAction(ui->actionChangeTheme);
     m_navMoreMenu->addAction(ui->actionUndoTrashInstance);
     m_navMoreMenu->addAction(ui->actionViewLog);
+    auto* actionDefender = m_navMoreMenu->addAction(QIcon::fromTheme(QStringLiteral("status-yellow")), tr("Spectralis Defender..."));
+    connect(actionDefender, &QAction::triggered, this, &MainWindow::openDefenderDialog);
     m_navMoreMenu->addAction(ui->actionClearMetadata);
     m_navMoreMenu->addSeparator();
     m_navMoreMenu->addAction(ui->actionCAT);
@@ -636,6 +649,15 @@ void MainWindow::setupModernShell()
     topLayout->addWidget(m_searchEdit, 1);
 
     topLayout->addStretch(1);
+
+    m_defenderBtn = new QPushButton(m_topBar);
+    m_defenderBtn->setObjectName(QStringLiteral("defenderAlertPill"));
+    m_defenderBtn->setCursor(Qt::PointingHandCursor);
+    m_defenderBtn->setVisible(false);
+    connect(m_defenderBtn, &QPushButton::clicked, this, &MainWindow::openDefenderDialog);
+    connect(&SpectralisDefender::instance(), &SpectralisDefender::alertsChanged, this, &MainWindow::updateDefenderBadge);
+    topLayout->addWidget(m_defenderBtn);
+    updateDefenderBadge(SpectralisDefender::instance().alertCount());
 
     m_sortCombo = new QComboBox(m_topBar);
     m_sortCombo->setObjectName(QStringLiteral("spectralisSortCombo"));
@@ -813,6 +835,8 @@ void MainWindow::refreshShellIcons()
         m_navHomeBtn->setIcon(QIcon::fromTheme(QStringLiteral("home")));
     if (m_navAddBtn)
         m_navAddBtn->setIcon(QIcon::fromTheme(QStringLiteral("plus")));
+    if (m_navMigrateBtn)
+        m_navMigrateBtn->setIcon(QIcon::fromTheme(QStringLiteral("export")));
     if (m_navFoldersBtn)
         m_navFoldersBtn->setIcon(QIcon::fromTheme(QStringLiteral("viewfolder")));
     if (m_navSettingsBtn)
@@ -865,6 +889,34 @@ void MainWindow::quickAddMicrosoftAccount()
         accounts->addAccount(account);
         accounts->setDefaultAccount(account);
     }
+}
+
+void MainWindow::openLauncherMigration()
+{
+    LauncherMigrationDialog dialog(this);
+    dialog.exec();
+    updateInstanceCount();
+}
+
+void MainWindow::openDefenderDialog()
+{
+    DefenderDialog dialog(this);
+    dialog.exec();
+    updateDefenderBadge(SpectralisDefender::instance().alertCount());
+}
+
+void MainWindow::updateDefenderBadge(int count)
+{
+    if (!m_defenderBtn) {
+        return;
+    }
+    if (count <= 0) {
+        m_defenderBtn->setVisible(false);
+        return;
+    }
+    m_defenderBtn->setText(tr("⚠ Defender (%1)").arg(count));
+    m_defenderBtn->setToolTip(tr("Spectralis Defender detected %n unusual outgoing destination(s). Click to review.", "", count));
+    m_defenderBtn->setVisible(true);
 }
 
 void MainWindow::updateContextBar()
@@ -958,6 +1010,9 @@ void MainWindow::retranslateUi()
         m_navHomeBtn->setToolTip(tr("Library"));
     if (m_navAddBtn)
         m_navAddBtn->setToolTip(tr("Add Instance"));
+    if (m_navMigrateBtn)
+        m_navMigrateBtn->setToolTip(tr("Import from Other Launchers"));
+    updateDefenderBadge(SpectralisDefender::instance().alertCount());
     if (m_navFoldersBtn)
         m_navFoldersBtn->setToolTip(tr("Folders"));
     if (m_navSettingsBtn)

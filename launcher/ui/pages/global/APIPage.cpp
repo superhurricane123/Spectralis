@@ -40,6 +40,7 @@
 #include "ui_APIPage.h"
 
 #include <QFileDialog>
+#include <QLabel>
 #include <QMessageBox>
 #include <QRegularExpression>
 #include <QStandardPaths>
@@ -50,6 +51,7 @@
 #include "Application.h"
 #include "BuildConfig.h"
 #include "net/PasteUpload.h"
+#include "security/SpectralisDefender.h"
 #include "settings/SettingsObject.h"
 #include "tools/BaseProfiler.h"
 
@@ -64,6 +66,12 @@ APIPage::APIPage(QWidget* parent) : QWidget(parent), ui(new Ui::APIPage)
         QRegularExpression::anchoredPattern("[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"));
 
     ui->setupUi(this);
+
+    m_defenderBanner = new QLabel(this);
+    m_defenderBanner->setObjectName(QStringLiteral("defenderWarningBanner"));
+    m_defenderBanner->setWordWrap(true);
+    m_defenderBanner->setVisible(false);
+    ui->verticalLayout->insertWidget(0, m_defenderBanner);
 
     for (auto pasteType : comboBoxEntries) {
         ui->pasteTypeComboBox->addItem(PasteUpload::Type(pasteType).toString(), pasteType);
@@ -90,6 +98,42 @@ APIPage::APIPage(QWidget* parent) : QWidget(parent), ui(new Ui::APIPage)
     resetBaseURLNote();
     connect(ui->pasteTypeComboBox, currentIndexChangedSignal, this, &APIPage::updateBaseURLNote);
     connect(ui->baseURLEntry, &QLineEdit::textEdited, this, &APIPage::resetBaseURLNote);
+    connect(ui->baseURLEntry, &QLineEdit::textChanged, this, &APIPage::updateDefenderWarning);
+    connect(ui->metaURL, &QLineEdit::textChanged, this, &APIPage::updateDefenderWarning);
+    connect(ui->resourceURL, &QLineEdit::textChanged, this, &APIPage::updateDefenderWarning);
+    connect(ui->legacyFMLLibsURL, &QLineEdit::textChanged, this, &APIPage::updateDefenderWarning);
+    updateDefenderWarning();
+}
+
+void APIPage::updateDefenderWarning()
+{
+    if (!m_defenderBanner) {
+        return;
+    }
+    QStringList warnings;
+    const QList<QPair<QString, QString>> fields = {
+        { ui->baseURLEntry->text().trimmed(), QStringLiteral("POST") },
+        { ui->metaURL->text().trimmed(), QStringLiteral("GET") },
+        { ui->resourceURL->text().trimmed(), QStringLiteral("GET") },
+        { ui->legacyFMLLibsURL->text().trimmed(), QStringLiteral("GET") },
+    };
+    for (const auto& [raw, method] : fields) {
+        if (raw.isEmpty()) {
+            continue;
+        }
+        const auto verdict = SpectralisDefender::inspectUrl(QUrl::fromUserInput(raw), method);
+        if (verdict.suspicious) {
+            warnings.append(verdict.reason);
+        }
+    }
+
+    if (warnings.isEmpty()) {
+        m_defenderBanner->setVisible(false);
+    } else {
+        m_defenderBanner->setText(
+            tr("⚠ Spectralis Defender: %1 — you can still save these settings if you trust the destination.").arg(warnings.join(QStringLiteral("; "))));
+        m_defenderBanner->setVisible(true);
+    }
 }
 
 APIPage::~APIPage()

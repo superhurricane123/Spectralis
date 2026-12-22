@@ -439,6 +439,12 @@ set(TRANSLATIONS_SOURCES
     translations/POTranslator.cpp
     translations/ExperimentalTranslator.h
     translations/ExperimentalTranslator.cpp
+
+    security/SpectralisDefender.h
+    security/SpectralisDefender.cpp
+
+    import/ExternalLauncherScanner.h
+    import/ExternalLauncherScanner.cpp
 )
 
 set(TOOLS_SOURCES
@@ -1033,6 +1039,10 @@ SET(LAUNCHER_SOURCES
     # GUI - dialogs
     ui/dialogs/AboutDialog.cpp
     ui/dialogs/AboutDialog.h
+    ui/dialogs/DefenderDialog.cpp
+    ui/dialogs/DefenderDialog.h
+    ui/dialogs/LauncherMigrationDialog.cpp
+    ui/dialogs/LauncherMigrationDialog.h
     ui/dialogs/ProfileSelectDialog.cpp
     ui/dialogs/ProfileSelectDialog.h
     ui/dialogs/ProfileSetupDialog.cpp
