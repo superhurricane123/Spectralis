@@ -40,21 +40,23 @@ void ProjectItemDelegate::paint(QPainter* painter, const QStyleOptionViewItem& o
 
     // Card outer bounds with vertical spacing between items
     const QRect cardRect = opt.rect.adjusted(4, 3, -4, -3);
+    const bool isLight = opt.palette.color(QPalette::Window).lightness() > 128;
 
-    QColor bgColor(0x1E, 0x21, 0x27);
-    QColor borderColor(0x2D, 0x31, 0x3A);
+    QColor bgColor = isLight ? QColor(0xFF, 0xFF, 0xFF) : QColor(0x1E, 0x21, 0x27);
+    QColor borderColor = isLight ? QColor(0xD5, 0xDB, 0xE4) : QColor(0x2D, 0x31, 0x3A);
     qreal borderWidth = 1.0;
 
     if (isSelected) {
-        bgColor = isHovered ? QColor(0x24, 0x33, 0x2C) : QColor(0x1F, 0x2C, 0x26);
-        borderColor = QColor(0x1B, 0xD9, 0x6A);
+        bgColor = isLight ? (isHovered ? QColor(0xDC, 0xFC, 0xE7) : QColor(0xEC, 0xFD, 0xF5))
+                          : (isHovered ? QColor(0x24, 0x33, 0x2C) : QColor(0x1F, 0x2C, 0x26));
+        borderColor = isLight ? QColor(0x12, 0xB8, 0x57) : QColor(0x1B, 0xD9, 0x6A);
         borderWidth = 1.5;
     } else if (isChecked) {
-        bgColor = QColor(0x20, 0x29, 0x25);
-        borderColor = QColor(0x1B, 0xD9, 0x6A);
+        bgColor = isLight ? QColor(0xEC, 0xFD, 0xF5) : QColor(0x20, 0x29, 0x25);
+        borderColor = isLight ? QColor(0x12, 0xB8, 0x57) : QColor(0x1B, 0xD9, 0x6A);
     } else if (isHovered) {
-        bgColor = QColor(0x26, 0x2A, 0x32);
-        borderColor = QColor(0x41, 0x47, 0x54);
+        bgColor = isLight ? QColor(0xF8, 0xFA, 0xFC) : QColor(0x26, 0x2A, 0x32);
+        borderColor = isLight ? QColor(0x94, 0xA3, 0xB8) : QColor(0x41, 0x47, 0x54);
     }
 
     QPainterPath cardPath;
@@ -81,7 +83,7 @@ void ProjectItemDelegate::paint(QPainter* painter, const QStyleOptionViewItem& o
 
     QPainterPath iconBg;
     iconBg.addRoundedRect(QRectF(iconRect).adjusted(-1, -1, 1, 1), 9.0, 9.0);
-    painter->fillPath(iconBg, QColor(0x15, 0x17, 0x1B));
+    painter->fillPath(iconBg, isLight ? QColor(0xEA, 0xEE, 0xF3) : QColor(0x15, 0x17, 0x1B));
 
     if (!opt.icon.isNull() && iconSize > 0) {
         painter->save();
@@ -118,7 +120,7 @@ void ProjectItemDelegate::paint(QPainter* painter, const QStyleOptionViewItem& o
     const QRect titleRect(textLeft, contentRect.top(), qMax(20, remainingWidth - badgeReserve), titleFm.height());
 
     painter->setFont(titleFont);
-    painter->setPen(QColor(0xEC, 0xF0, 0xF1));
+    painter->setPen(isLight ? QColor(0x16, 0x18, 0x1C) : QColor(0xEC, 0xF0, 0xF1));
     painter->drawText(titleRect, Qt::AlignLeft | Qt::AlignVCenter, elidedTitle);
 
     if (isInstalled) {
@@ -164,7 +166,7 @@ void ProjectItemDelegate::paint(QPainter* painter, const QStyleOptionViewItem& o
         const int descTop = titleRect.bottom() + 4;
         const QRect descRect(textLeft, descTop, remainingWidth, qMin(numLines * opt.fontMetrics.height() + 2, qMax(14, contentRect.bottom() - descTop)));
         painter->setFont(opt.font);
-        painter->setPen(QColor(0x9B, 0xA3, 0xB0));
+        painter->setPen(isLight ? QColor(0x5B, 0x64, 0x72) : QColor(0x9B, 0xA3, 0xB0));
         painter->drawText(descRect, Qt::AlignLeft | Qt::AlignTop | Qt::TextWordWrap, finalDesc);
     }
 

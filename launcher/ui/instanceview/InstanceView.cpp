@@ -517,23 +517,24 @@ void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)
 
         const QRect bounds = viewport()->rect();
         const QRect cardRect(bounds.center().x() - 210, bounds.center().y() - 62, 420, 124);
+        const bool isLight = QApplication::palette().color(QPalette::Window).lightness() > 128;
         if (event->rect().intersects(cardRect)) {
-            painter.setBrush(QColor(0x1C, 0x1F, 0x24));
-            painter.setPen(QPen(QColor(0x33, 0x37, 0x40), 1.0));
+            painter.setBrush(isLight ? QColor(0xFF, 0xFF, 0xFF) : QColor(0x1C, 0x1F, 0x24));
+            painter.setPen(QPen(isLight ? QColor(0xD5, 0xDB, 0xE4) : QColor(0x33, 0x37, 0x40), 1.0));
             painter.drawRoundedRect(cardRect, 14.0, 14.0);
 
             QFont titleFont = QApplication::font();
             titleFont.setPointSizeF(titleFont.pointSizeF() + 5.0);
             titleFont.setWeight(QFont::Bold);
             painter.setFont(titleFont);
-            painter.setPen(QColor(0xEC, 0xF0, 0xF1));
+            painter.setPen(isLight ? QColor(0x16, 0x18, 0x1C) : QColor(0xEC, 0xF0, 0xF1));
             painter.drawText(cardRect.adjusted(20, 22, -20, -64), Qt::AlignCenter, tr("No Instances Yet"));
 
             QFont subFont = QApplication::font();
             painter.setFont(subFont);
-            painter.setPen(QColor(0x9B, 0xA3, 0xB0));
+            painter.setPen(isLight ? QColor(0x5B, 0x64, 0x72) : QColor(0x9B, 0xA3, 0xB0));
             painter.drawText(cardRect.adjusted(24, 60, -24, -18), Qt::AlignCenter | Qt::TextWordWrap,
-                             tr("Click \"Add Instance\" above to create a new profile or install a modpack."));
+                             tr("Click the \"+\" button on the left to create a new instance or install a modpack."));
         }
 
         painter.restore();

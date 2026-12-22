@@ -82,12 +82,6 @@ AccountListPage::AccountListPage(QWidget* parent) : QMainWindow(parent), ui(new 
     connect(m_accounts, &AccountList::defaultAccountChanged, this, &AccountListPage::listChanged);
 
     updateButtonStates();
-
-    // Xbox authentication won't work without a client identifier, so disable the button if it is missing
-    if (~APPLICATION->capabilities() & Application::SupportsMSA) {
-        ui->actionAddMicrosoft->setVisible(false);
-        ui->actionAddMicrosoft->setToolTip(tr("No Microsoft Authentication client ID was set."));
-    }
 }
 
 AccountListPage::~AccountListPage()
@@ -129,6 +123,21 @@ void AccountListPage::listChanged()
 
 void AccountListPage::on_actionAddMicrosoft_triggered()
 {
+    if (~APPLICATION->capabilities() & Application::SupportsMSA) {
+        auto reply = CustomMessageBox::selectable(
+                         this, tr("Microsoft Login Not Configured"),
+                         tr("This build does not include a bundled Microsoft Client ID.\n\n"
+                            "To sign in with Microsoft, enter your Microsoft Azure Client ID under Settings -> APIs "
+                            "(Custom Microsoft Authentication Client ID), or use \"Add Offline\" to play immediately.\n\n"
+                            "Would you like to open API settings now?"),
+                         QMessageBox::Information, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+                         ->exec();
+        if (reply == QMessageBox::Yes) {
+            APPLICATION->ShowGlobalSettings(this, "apis");
+        }
+        return;
+    }
+
     auto account = MSALoginDialog::newAccount(this);
     if (account) {
         m_accounts->addAccount(account);

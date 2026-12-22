@@ -781,12 +781,35 @@ QToolButton#sidebarAccountBtn {
     background-color: #26292F;
     border: 1px solid #333740;
     border-radius: 12px;
-    padding: 4px;
+    padding: 4px 2px;
+    font-size: 10px;
+    color: #ECF0F1;
 }
 
 QToolButton#sidebarAccountBtn:hover {
     background-color: #30343C;
     border-color: #1BD96A;
+}
+
+QToolButton#experimentalLangToggle {
+    background-color: #1C1F24;
+    border: 1px solid #333740;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-weight: 600;
+    color: #ECF0F1;
+    text-align: left;
+}
+
+QToolButton#experimentalLangToggle:hover {
+    background-color: #26292F;
+    border-color: #1BD96A;
+}
+
+QFrame#experimentalLangPanel {
+    background-color: #1C1F24;
+    border: 1px solid #333740;
+    border-radius: 10px;
 }
 
 QLabel#sidebarAccountLabel {

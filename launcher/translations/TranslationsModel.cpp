@@ -47,6 +47,7 @@
 #include "net/ChecksumValidator.h"
 #include "net/NetJob.h"
 
+#include "ExperimentalTranslator.h"
 #include "POTranslator.h"
 
 #include "Application.h"
@@ -56,16 +57,6 @@ static constexpr QLatin1String g_defaultLangCode("en_US");
 
 namespace {
 enum class FileType : std::uint8_t { None, Qm, Po };
-
-QString getSystemLocaleName()
-{
-    return QLocale::system().name();
-}
-
-QString getSystemLanguage()
-{
-    return getSystemLocaleName().split('_').front();
-}
 }  // namespace
 
 struct Language {
@@ -183,6 +174,11 @@ TranslationsModel::TranslationsModel(const QString& path, QObject* parent) : QAb
     d->m_selectedLanguage = APPLICATION->settings()->get("Language").toString();
     FS::ensureFolderPathExists(path);
     reloadLocalFiles();
+    if (d->m_selectedLanguage.isEmpty()) {
+        selectLanguage(g_defaultLangCode);
+    } else {
+        selectLanguage(d->m_selectedLanguage);
+    }
 
     d->watcher = new QFileSystemWatcher(this);
     connect(d->watcher, &QFileSystemWatcher::directoryChanged, this, &TranslationsModel::translationDirChanged);
@@ -207,16 +203,12 @@ void TranslationsModel::indexReceived()
     reloadLocalFiles();
 
     if (d->m_noLanguageSet) {
-        auto language = getSystemLocaleName();
-        if (!findLanguageAsOptional(language).has_value()) {
-            language = getSystemLanguage();
-        }
-        selectLanguage(language);
-        APPLICATION->settings()->set("Language", selectedLanguage());
+        selectLanguage(g_defaultLangCode);
+        APPLICATION->settings()->set("Language", g_defaultLangCode);
         d->m_noLanguageSet = false;
     }
 
-    if (selectedLanguage() != g_defaultLangCode) {
+    if (selectedLanguage() != g_defaultLangCode && !isExperimentalKey(selectedLanguage())) {
         updateLanguage(selectedLanguage());
     }
 }
@@ -327,12 +319,12 @@ void TranslationsModel::reloadLocalFiles()
         d->m_languages.append(language);
     }
 
-    const auto comp = [systemLocale = getSystemLocaleName(), systemLanguage = getSystemLanguage()](const Language& a, const Language& b) {
+    const auto comp = [](const Language& a, const Language& b) {
         if (a.key != b.key) {
-            if (a.key == systemLocale || a.key == systemLanguage) {
+            if (a.key == g_defaultLangCode) {
                 return true;
             }
-            if (b.key == systemLocale || b.key == systemLanguage) {
+            if (b.key == g_defaultLangCode) {
                 return false;
             }
         }
@@ -438,20 +430,28 @@ void TranslationsModel::setUseSystemLocale(const bool useSystemLocale) const
     QLocale::setDefault(useSystemLocale ? QLocale::system() : QLocale(selectedLanguage()));
 }
 
+bool TranslationsModel::isExperimentalKey(const QString& key)
+{
+    return key.startsWith(QStringLiteral("exp:"));
+}
+
+QString TranslationsModel::experimentalCodeFromKey(const QString& key)
+{
+    return isExperimentalKey(key) ? key.mid(4) : QString();
+}
+
+QString TranslationsModel::makeExperimentalKey(const QString& code)
+{
+    return QStringLiteral("exp:") + code;
+}
+
 bool TranslationsModel::selectLanguage(QString key) const
 {
     QString& langCode = key;
-    auto langPtr = findLanguageAsOptional(key);
 
     if (langCode.isEmpty()) {
         d->m_noLanguageSet = true;
-    }
-
-    if (!langPtr.has_value()) {
-        qWarning() << "Selected invalid language" << key << ", defaulting to" << g_defaultLangCode;
         langCode = g_defaultLangCode;
-    } else {
-        langCode = langPtr->key;
     }
 
     // uninstall existing translators if there are any
@@ -462,6 +462,31 @@ bool TranslationsModel::selectLanguage(QString key) const
     if (d->m_qtTranslator) {
         QCoreApplication::removeTranslator(d->m_qtTranslator.get());
         d->m_qtTranslator.reset();
+    }
+
+    if (isExperimentalKey(langCode)) {
+        const QString expCode = experimentalCodeFromKey(langCode);
+        if (ExperimentalTranslator::isSupportedLanguage(expCode)) {
+            const bool useSystemLocale = APPLICATION->settings()->get("UseSystemLocale").toBool();
+            QLocale::setDefault(useSystemLocale ? QLocale::system() : QLocale(expCode));
+            d->m_selectedLanguage = langCode;
+            if (expCode != QStringLiteral("en")) {
+                d->m_appTranslator =
+                    std::make_unique<ExperimentalTranslator>(expCode, FS::PathCombine(d->m_dir.path(), QStringLiteral("experimental")));
+                QCoreApplication::installTranslator(d->m_appTranslator.get());
+            }
+            return true;
+        }
+        langCode = g_defaultLangCode;
+    }
+
+    auto langPtr = findLanguageAsOptional(langCode);
+
+    if (!langPtr.has_value()) {
+        qWarning() << "Selected invalid language" << key << ", defaulting to" << g_defaultLangCode;
+        langCode = g_defaultLangCode;
+    } else {
+        langCode = langPtr->key;
     }
 
     /*
@@ -562,8 +587,7 @@ void TranslationsModel::downloadIndex()
 
 void TranslationsModel::updateLanguage(const QString& key)
 {
-    if (key == g_defaultLangCode) {
-        qWarning() << "Cannot update builtin language" << key;
+    if (key == g_defaultLangCode || isExperimentalKey(key)) {
         return;
     }
     auto found = findLanguageAsOptional(key);

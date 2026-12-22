@@ -129,19 +129,21 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
     const bool hasProblem = instance && (instance->hasCrashed() || instance->hasVersionBroken());
 
     const QRectF cardRect = QRectF(opt.rect).adjusted(1.5, 1.5, -1.5, -1.5);
+    const bool isLight = opt.palette.color(QPalette::Window).lightness() > 128;
 
-    // Card surface & border (Modrinth-inspired dark card with crisp hover/selection)
-    QColor bgColor(0x1E, 0x21, 0x27);
-    QColor borderColor(0x2D, 0x31, 0x3A);
+    // Card surface & border (adapts cleanly to both dark and light themes)
+    QColor bgColor = isLight ? QColor(0xFF, 0xFF, 0xFF) : QColor(0x1E, 0x21, 0x27);
+    QColor borderColor = isLight ? QColor(0xD5, 0xDB, 0xE4) : QColor(0x2D, 0x31, 0x3A);
     qreal borderWidth = 1.0;
 
     if (isSelected) {
-        bgColor = isHovered ? QColor(0x24, 0x33, 0x2C) : QColor(0x1F, 0x2C, 0x26);
-        borderColor = QColor(0x1B, 0xD9, 0x6A);
+        bgColor = isLight ? (isHovered ? QColor(0xDC, 0xFC, 0xE7) : QColor(0xEC, 0xFD, 0xF5))
+                          : (isHovered ? QColor(0x24, 0x33, 0x2C) : QColor(0x1F, 0x2C, 0x26));
+        borderColor = isLight ? QColor(0x12, 0xB8, 0x57) : QColor(0x1B, 0xD9, 0x6A);
         borderWidth = 1.5;
     } else if (isHovered) {
-        bgColor = QColor(0x26, 0x2A, 0x32);
-        borderColor = QColor(0x41, 0x47, 0x54);
+        bgColor = isLight ? QColor(0xF8, 0xFA, 0xFC) : QColor(0x26, 0x2A, 0x32);
+        borderColor = isLight ? QColor(0x94, 0xA3, 0xB8) : QColor(0x41, 0x47, 0x54);
     }
 
     QPainterPath cardPath;
@@ -157,7 +159,7 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
 
     QPainterPath iconBgPath;
     iconBgPath.addRoundedRect(QRectF(iconRect).adjusted(-2, -2, 2, 2), kIconRadius + 1, kIconRadius + 1);
-    painter->fillPath(iconBgPath, QColor(0x15, 0x17, 0x1B));
+    painter->fillPath(iconBgPath, isLight ? QColor(0xEA, 0xEE, 0xF3) : QColor(0x15, 0x17, 0x1B));
 
     painter->save();
     QPainterPath iconClip;
@@ -207,11 +209,14 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
     const int textTop = opt.rect.center().y() - totalTextH / 2;
 
     painter->setFont(titleFont);
-    painter->setPen(isEnabled ? QColor(0xEC, 0xF0, 0xF1) : QColor(0x6B, 0x72, 0x80));
+    const QColor titleColor = isLight ? QColor(0x16, 0x18, 0x1C) : QColor(0xEC, 0xF0, 0xF1);
+    const QColor mutedColor = isLight ? QColor(0x5B, 0x64, 0x72) : QColor(0x9B, 0xA3, 0xB0);
+    const QColor runningColor = isLight ? QColor(0x0E, 0xA3, 0x4C) : QColor(0x1B, 0xD9, 0x6A);
+    painter->setPen(isEnabled ? titleColor : QColor(0x6B, 0x72, 0x80));
     painter->drawText(QRect(textLeft, textTop, textWidth, titleFm.height()), Qt::AlignLeft | Qt::AlignVCenter, elidedTitle);
 
     painter->setFont(subFont);
-    painter->setPen(isRunning ? QColor(0x1B, 0xD9, 0x6A) : (hasProblem ? QColor(0xF8, 0x71, 0x71) : QColor(0x9B, 0xA3, 0xB0)));
+    painter->setPen(isRunning ? runningColor : (hasProblem ? QColor(0xDC, 0x26, 0x26) : mutedColor));
     painter->drawText(QRect(textLeft, textTop + titleFm.height() + 4, textWidth, subFm.height()), Qt::AlignLeft | Qt::AlignVCenter,
                       elidedSub);
 

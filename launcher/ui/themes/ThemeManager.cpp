@@ -153,6 +153,10 @@ void ThemeManager::initializeWidgets()
     QStringList styles = QStyleFactory::keys();
     for (auto& st : styles) {
 #ifdef Q_OS_WINDOWS
+        if (st.compare(QStringLiteral("windowsvista"), Qt::CaseInsensitive) == 0 ||
+            st.compare(QStringLiteral("windows"), Qt::CaseInsensitive) == 0) {
+            continue;
+        }
         if (QSysInfo::productVersion() != "11" && st == "windows11") {
             continue;
         }
@@ -272,6 +276,18 @@ void ThemeManager::setApplicationTheme(const QString& name, bool initial)
         themeDebugLog() << "applying theme" << theme->name();
         theme->apply(initial);
         setTitlebarColorOfAllWindowsOnMac(qApp->palette().window().color());
+
+        // Automatically sync light/dark Spectralis icon theme so icons stay high-contrast on light and dark backgrounds
+        const bool isLightBg = qApp->palette().color(QPalette::Window).lightness() > 128;
+        const QString currentIcons = APPLICATION->settings()->get("IconTheme").toString();
+        if (isLightBg && (currentIcons.isEmpty() || currentIcons == QStringLiteral("spectralis") ||
+                          currentIcons == QStringLiteral("spectralis_accent"))) {
+            setIconTheme(QStringLiteral("spectralis_light"));
+            APPLICATION->settings()->set("IconTheme", QStringLiteral("spectralis_light"));
+        } else if (!isLightBg && (currentIcons.isEmpty() || currentIcons == QStringLiteral("spectralis_light"))) {
+            setIconTheme(QStringLiteral("spectralis"));
+            APPLICATION->settings()->set("IconTheme", QStringLiteral("spectralis"));
+        }
 
         m_logColors = theme->logColorScheme();
     } else {

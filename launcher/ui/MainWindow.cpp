@@ -99,6 +99,7 @@
 #include "InstanceWindow.h"
 
 #include "ui/dialogs/AboutDialog.h"
+#include "ui/dialogs/ChooseOfflineNameDialog.h"
 #include "ui/dialogs/CopyInstanceDialog.h"
 #include "ui/dialogs/CreateShortcutDialog.h"
 #include "ui/dialogs/CustomMessageBox.h"
@@ -106,6 +107,7 @@
 #include "ui/dialogs/ExportPackDialog.h"
 #include "ui/dialogs/IconPickerDialog.h"
 #include "ui/dialogs/ImportResourceDialog.h"
+#include "ui/dialogs/MSALoginDialog.h"
 #include "ui/dialogs/NewInstanceDialog.h"
 #include "ui/dialogs/NewsDialog.h"
 #include "ui/dialogs/ProgressDialog.h"
@@ -560,19 +562,17 @@ void MainWindow::setupModernShell()
     m_navAccountBtn = new QToolButton(m_sidebar);
     m_navAccountBtn->setObjectName(QStringLiteral("sidebarAccountBtn"));
     m_navAccountBtn->setIcon(QIcon::fromTheme(QStringLiteral("noaccount")));
-    m_navAccountBtn->setIconSize(QSize(28, 28));
-    m_navAccountBtn->setFixedSize(46, 46);
+    m_navAccountBtn->setIconSize(QSize(26, 26));
+    m_navAccountBtn->setFixedSize(54, 56);
+    m_navAccountBtn->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
+    m_navAccountBtn->setText(tr("Sign in"));
     m_navAccountBtn->setPopupMode(QToolButton::InstantPopup);
     m_navAccountBtn->setCursor(Qt::PointingHandCursor);
     m_navAccountBtn->setFocusPolicy(Qt::NoFocus);
     m_navAccountBtn->setToolTip(tr("Accounts"));
     sideLayout->addWidget(m_navAccountBtn, 0, Qt::AlignHCenter);
 
-    m_navAccountLabel = new QLabel(tr("Account"), m_sidebar);
-    m_navAccountLabel->setObjectName(QStringLiteral("sidebarAccountLabel"));
-    m_navAccountLabel->setAlignment(Qt::AlignCenter);
-    m_navAccountLabel->setMaximumWidth(62);
-    sideLayout->addWidget(m_navAccountLabel, 0, Qt::AlignHCenter);
+    m_navAccountLabel = nullptr;
 
     ui->horizontalLayout->addWidget(m_sidebar);
 
@@ -634,13 +634,6 @@ void MainWindow::setupModernShell()
         proxymodel->sort(0);
     });
     topLayout->addWidget(m_sortCombo);
-
-    m_topAddBtn = new QPushButton(QIcon::fromTheme(QStringLiteral("plus")), tr("Add Instance"), m_topBar);
-    m_topAddBtn->setObjectName(QStringLiteral("topAddButton"));
-    m_topAddBtn->setProperty("accent", true);
-    m_topAddBtn->setCursor(Qt::PointingHandCursor);
-    connect(m_topAddBtn, &QPushButton::clicked, ui->actionAddInstance, &QAction::trigger);
-    topLayout->addWidget(m_topAddBtn);
 
     contentLayout->addWidget(m_topBar);
 
@@ -767,24 +760,84 @@ void MainWindow::updateInstanceCount()
 
 void MainWindow::updateSidebarAccount()
 {
-    if (!m_navAccountBtn || !m_navAccountLabel) {
+    if (!m_navAccountBtn) {
         return;
     }
     m_navAccountBtn->setMenu(ui->actionAccountsButton->menu());
 
     MinecraftAccountPtr account = APPLICATION->accounts()->defaultAccount();
     if (account && !account->profileName().isEmpty()) {
-        auto face = account->getFace(28, 28);
+        auto face = account->getFace(26, 26);
         m_navAccountBtn->setIcon(face.isNull() ? QIcon::fromTheme(QStringLiteral("accounts")) : QIcon(face));
         const QString name = account->displayName();
         const QString typeStr = account->accountType() == AccountType::Offline ? tr("Offline") : tr("Microsoft");
         m_navAccountBtn->setToolTip(QString("%1 (%2)").arg(name, typeStr));
-        const QFontMetrics fm(m_navAccountLabel->font());
-        m_navAccountLabel->setText(fm.elidedText(name, Qt::ElideRight, 60));
+        const QFontMetrics fm(m_navAccountBtn->font());
+        m_navAccountBtn->setText(fm.elidedText(name, Qt::ElideRight, 48));
     } else {
         m_navAccountBtn->setIcon(QIcon::fromTheme(QStringLiteral("noaccount")));
-        m_navAccountBtn->setToolTip(tr("No account selected — click to add or select an account"));
-        m_navAccountLabel->setText(tr("Sign in"));
+        m_navAccountBtn->setToolTip(tr("No account selected — click to sign in or add an offline account"));
+        m_navAccountBtn->setText(tr("Sign in"));
+    }
+}
+
+void MainWindow::refreshShellIcons()
+{
+    if (m_navHomeBtn)
+        m_navHomeBtn->setIcon(QIcon::fromTheme(QStringLiteral("home")));
+    if (m_navAddBtn)
+        m_navAddBtn->setIcon(QIcon::fromTheme(QStringLiteral("plus")));
+    if (m_navFoldersBtn)
+        m_navFoldersBtn->setIcon(QIcon::fromTheme(QStringLiteral("viewfolder")));
+    if (m_navSettingsBtn)
+        m_navSettingsBtn->setIcon(QIcon::fromTheme(QStringLiteral("settings")));
+    if (m_navMoreBtn)
+        m_navMoreBtn->setIcon(QIcon::fromTheme(QStringLiteral("about")));
+    if (m_ctxEditBtn)
+        m_ctxEditBtn->setIcon(QIcon::fromTheme(QStringLiteral("instance-settings")));
+    if (m_ctxFolderBtn)
+        m_ctxFolderBtn->setIcon(QIcon::fromTheme(QStringLiteral("viewfolder")));
+    updateSidebarAccount();
+    updateContextBar();
+    view->viewport()->update();
+}
+
+void MainWindow::quickAddOfflineAccount()
+{
+    ChooseOfflineNameDialog dialog(tr("Please enter your desired username to add your offline account."), this);
+    if (dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+    if (const MinecraftAccountPtr account = MinecraftAccount::createOffline(dialog.getUsername())) {
+        account->login()->start();
+        auto* accounts = APPLICATION->accounts();
+        accounts->addAccount(account);
+        accounts->setDefaultAccount(account);
+    }
+}
+
+void MainWindow::quickAddMicrosoftAccount()
+{
+    if (!(APPLICATION->capabilities() & Application::SupportsMSA)) {
+        auto reply = CustomMessageBox::selectable(
+                         this, tr("Microsoft Login Not Configured"),
+                         tr("This build does not include a bundled Microsoft Client ID.\n\n"
+                            "You can either add your own Microsoft Azure Client ID in Settings -> APIs, "
+                            "or create an Offline Account right away.\n\n"
+                            "Would you like to open API settings now?"),
+                         QMessageBox::Information, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+                         ->exec();
+        if (reply == QMessageBox::Yes) {
+            APPLICATION->ShowGlobalSettings(this, "apis");
+        }
+        return;
+    }
+
+    auto account = MSALoginDialog::newAccount(this);
+    if (account) {
+        auto* accounts = APPLICATION->accounts();
+        accounts->addAccount(account);
+        accounts->setDefaultAccount(account);
     }
 }
 
@@ -865,6 +918,34 @@ void MainWindow::retranslateUi()
         if (action->toolTip().contains("%1"))
             action->setToolTip(action->toolTip().arg(BuildConfig.LAUNCHER_DISPLAYNAME));
     }
+
+    if (m_libraryTitleLabel)
+        m_libraryTitleLabel->setText(tr("Library"));
+    if (m_searchEdit)
+        m_searchEdit->setPlaceholderText(tr("Search instances..."));
+    if (m_sortCombo) {
+        m_sortCombo->setItemText(0, tr("Sort: Name"));
+        m_sortCombo->setItemText(1, tr("Sort: Last Played"));
+        m_sortCombo->setItemText(2, tr("Sort: Playtime"));
+    }
+    if (m_navHomeBtn)
+        m_navHomeBtn->setToolTip(tr("Library"));
+    if (m_navAddBtn)
+        m_navAddBtn->setToolTip(tr("Add Instance"));
+    if (m_navFoldersBtn)
+        m_navFoldersBtn->setToolTip(tr("Folders"));
+    if (m_navSettingsBtn)
+        m_navSettingsBtn->setToolTip(tr("Settings"));
+    if (m_navMoreBtn)
+        m_navMoreBtn->setToolTip(tr("More & Help"));
+    if (m_ctxEditBtn)
+        m_ctxEditBtn->setText(tr("Edit"));
+    if (m_ctxFolderBtn)
+        m_ctxFolderBtn->setText(tr("Folder"));
+    if (m_ctxMoreBtn)
+        m_ctxMoreBtn->setText(tr("More"));
+    updateSidebarAccount();
+    updateContextBar();
 }
 
 MainWindow::~MainWindow() {}
@@ -1029,9 +1110,10 @@ void MainWindow::updateThemeMenu()
         }
         themeAction->setActionGroup(themesGroup);
 
-        connect(themeAction, &QAction::triggered, APPLICATION, [id = theme->id()]() {
+        connect(themeAction, &QAction::triggered, this, [this, id = theme->id()]() {
             APPLICATION->themeManager()->setApplicationTheme(id);
             APPLICATION->settings()->set("ApplicationTheme", id);
+            refreshShellIcons();
         });
     }
 
@@ -1112,10 +1194,18 @@ void MainWindow::repopulateAccountsMenu()
     connect(ui->actionNoDefaultAccount, &QAction::triggered, this, &MainWindow::changeActiveAccount);
 
     ui->accountsMenu->addSeparator();
+    auto* addOfflineAct = ui->accountsMenu->addAction(QIcon::fromTheme(QStringLiteral("plus")), tr("Add Offline Account..."));
+    connect(addOfflineAct, &QAction::triggered, this, &MainWindow::quickAddOfflineAccount);
+    auto* addMsAct = ui->accountsMenu->addAction(QIcon::fromTheme(QStringLiteral("accounts")), tr("Add Microsoft Account..."));
+    connect(addMsAct, &QAction::triggered, this, &MainWindow::quickAddMicrosoftAccount);
+    ui->accountsMenu->addSeparator();
     ui->accountsMenu->addAction(ui->actionManageSkins);
     ui->accountsMenu->addAction(ui->actionManageAccounts);
 
     accountsButtonMenu->addActions(ui->accountsMenu->actions());
+    if (m_navAccountBtn) {
+        m_navAccountBtn->setMenu(accountsButtonMenu);
+    }
 }
 
 void MainWindow::updatesAllowedChanged(bool allowed)
@@ -1820,8 +1910,7 @@ void MainWindow::globalSettingsClosed()
     updateThemeMenu();
     updateStatusCenter();
     updateCatState();
-    updateSidebarAccount();
-    updateContextBar();
+    refreshShellIcons();
     // This needs to be done to prevent UI elements disappearing in the event the config is changed
     // but Prism Launcher exits abnormally, causing the window state to never be saved:
     APPLICATION->settings()->set("MainWindowState", QString::fromUtf8(saveState().toBase64()));

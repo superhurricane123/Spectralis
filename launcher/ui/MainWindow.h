@@ -249,6 +249,9 @@ class MainWindow : public QMainWindow {
     void updateSidebarAccount();
     void updateInstanceCount();
     void syncSortComboFromSettings();
+    void refreshShellIcons();
+    void quickAddOfflineAccount();
+    void quickAddMicrosoftAccount();
 
    private:
     Ui::MainWindow* ui;
@@ -280,7 +283,6 @@ class MainWindow : public QMainWindow {
     QLabel* m_instanceCountLabel = nullptr;
     QLineEdit* m_searchEdit = nullptr;
     QComboBox* m_sortCombo = nullptr;
-    QPushButton* m_topAddBtn = nullptr;
 
     QFrame* m_contextBar = nullptr;
     QLabel* m_ctxIconLabel = nullptr;

@@ -2,5 +2,6 @@
 <RCC version="1.0">
     <qresource prefix="/themes">
         <file>SpectralisDark.qss</file>
+        <file>SpectralisLight.qss</file>
     </qresource>
 </RCC>

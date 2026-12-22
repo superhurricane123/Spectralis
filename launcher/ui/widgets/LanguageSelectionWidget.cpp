@@ -1,24 +1,35 @@
 #include "LanguageSelectionWidget.h"
 
 #include <QCheckBox>
+#include <QFrame>
 #include <QHeaderView>
 #include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QToolButton>
 #include <QTreeView>
 #include <QVBoxLayout>
 #include "Application.h"
 #include "BuildConfig.h"
 #include "settings/Setting.h"
 #include "settings/SettingsObject.h"
+#include "translations/ExperimentalTranslator.h"
 #include "translations/TranslationsModel.h"
 
 LanguageSelectionWidget::LanguageSelectionWidget(QWidget* parent)
     : QWidget(parent)
     , m_verticalLayout(new QVBoxLayout(this))
     , m_languageView(new QTreeView(this))
+    , m_experimentalToggle(new QToolButton(this))
+    , m_experimentalPanel(new QFrame(this))
+    , m_experimentalSearch(new QLineEdit(m_experimentalPanel))
+    , m_experimentalList(new QListWidget(m_experimentalPanel))
+    , m_experimentalNote(new QLabel(m_experimentalPanel))
     , m_helpUsLabel(new QLabel(this))
     , m_formatCheckbox(new QCheckBox(this))
 {
     m_verticalLayout->setObjectName(QStringLiteral("verticalLayout"));
+    m_verticalLayout->setSpacing(8);
 
     m_languageView->setObjectName(QStringLiteral("languageView"));
     m_languageView->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -28,7 +39,52 @@ LanguageSelectionWidget::LanguageSelectionWidget(QWidget* parent)
     m_languageView->setWordWrap(true);
     m_languageView->header()->setCascadingSectionResizes(true);
     m_languageView->header()->setStretchLastSection(false);
-    m_verticalLayout->addWidget(m_languageView);
+    m_verticalLayout->addWidget(m_languageView, 1);
+
+    // Closed-by-default "Experimental" collapsible section for Google Translate world languages
+    m_experimentalToggle->setObjectName(QStringLiteral("experimentalLangToggle"));
+    m_experimentalToggle->setCheckable(true);
+    m_experimentalToggle->setChecked(false);
+    m_experimentalToggle->setArrowType(Qt::RightArrow);
+    m_experimentalToggle->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    m_experimentalToggle->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    m_experimentalToggle->setCursor(Qt::PointingHandCursor);
+    m_verticalLayout->addWidget(m_experimentalToggle);
+
+    m_experimentalPanel->setObjectName(QStringLiteral("experimentalLangPanel"));
+    m_experimentalPanel->setFrameShape(QFrame::StyledPanel);
+    auto* expLayout = new QVBoxLayout(m_experimentalPanel);
+    expLayout->setContentsMargins(10, 10, 10, 10);
+    expLayout->setSpacing(6);
+
+    m_experimentalNote->setWordWrap(true);
+    m_experimentalNote->setProperty("muted", true);
+    expLayout->addWidget(m_experimentalNote);
+
+    m_experimentalSearch->setClearButtonEnabled(true);
+    m_experimentalSearch->addAction(QIcon::fromTheme(QStringLiteral("search")), QLineEdit::LeadingPosition);
+    expLayout->addWidget(m_experimentalSearch);
+
+    m_experimentalList->setMinimumHeight(170);
+    m_experimentalList->setAlternatingRowColors(true);
+    for (const auto& lang : ExperimentalTranslator::supportedLanguages()) {
+        const QString display = (lang.englishName == lang.nativeName)
+                                    ? QStringLiteral("%1 (%2)").arg(lang.englishName, lang.code)
+                                    : QStringLiteral("%1 — %2 (%3)").arg(lang.englishName, lang.nativeName, lang.code);
+        auto* item = new QListWidgetItem(display, m_experimentalList);
+        item->setData(Qt::UserRole, TranslationsModel::makeExperimentalKey(lang.code));
+    }
+    expLayout->addWidget(m_experimentalList, 1);
+
+    m_experimentalPanel->setVisible(false);
+    m_verticalLayout->addWidget(m_experimentalPanel);
+
+    connect(m_experimentalToggle, &QToolButton::toggled, this, [this](bool checked) {
+        m_experimentalToggle->setArrowType(checked ? Qt::DownArrow : Qt::RightArrow);
+        m_experimentalPanel->setVisible(checked);
+    });
+    connect(m_experimentalSearch, &QLineEdit::textChanged, this, &LanguageSelectionWidget::filterExperimentalLanguages);
+    connect(m_experimentalList, &QListWidget::currentItemChanged, this, &LanguageSelectionWidget::experimentalItemChanged);
 
     m_helpUsLabel->setObjectName(QStringLiteral("helpUsLabel"));
     m_helpUsLabel->setTextInteractionFlags(Qt::LinksAccessibleByMouse);
@@ -43,26 +99,58 @@ LanguageSelectionWidget::LanguageSelectionWidget(QWidget* parent)
     m_verticalLayout->addWidget(m_formatCheckbox);
 
     auto* translations = APPLICATION->translations();
-    auto index = translations->selectedIndex();
     m_languageView->setModel(translations);
-    m_languageView->setCurrentIndex(index);
     m_languageView->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
     m_languageView->header()->setSectionResizeMode(0, QHeaderView::Stretch);
+
+    const QString currentLang = translations->selectedLanguage();
+    if (TranslationsModel::isExperimentalKey(currentLang)) {
+        m_syncingSelection = true;
+        for (int i = 0; i < m_experimentalList->count(); ++i) {
+            auto* item = m_experimentalList->item(i);
+            if (item && item->data(Qt::UserRole).toString() == currentLang) {
+                m_experimentalList->setCurrentItem(item);
+                break;
+            }
+        }
+        m_syncingSelection = false;
+    } else {
+        auto index = translations->selectedIndex();
+        m_languageView->setCurrentIndex(index);
+    }
+
     connect(m_languageView->selectionModel(), &QItemSelectionModel::currentRowChanged, this, &LanguageSelectionWidget::languageRowChanged);
     m_verticalLayout->setContentsMargins(0, 0, 0, 0);
 
     auto languageSetting = APPLICATION->settings()->getSetting("Language");
     connect(languageSetting.get(), &Setting::SettingChanged, this, &LanguageSelectionWidget::languageSettingChanged);
+
+    retranslate();
 }
 
 QString LanguageSelectionWidget::getSelectedLanguageKey() const
 {
+    if (auto* expItem = m_experimentalList->currentItem()) {
+        const QString expKey = expItem->data(Qt::UserRole).toString();
+        if (!expKey.isEmpty() && !m_languageView->selectionModel()->hasSelection()) {
+            return expKey;
+        }
+    }
     auto* translations = APPLICATION->translations();
-    return translations->data(m_languageView->currentIndex(), Qt::UserRole).toString();
+    if (TranslationsModel::isExperimentalKey(translations->selectedLanguage())) {
+        return translations->selectedLanguage();
+    }
+    const QString key = translations->data(m_languageView->currentIndex(), Qt::UserRole).toString();
+    return key.isEmpty() ? QStringLiteral("en_US") : key;
 }
 
 void LanguageSelectionWidget::retranslate()
 {
+    m_experimentalToggle->setText(tr("Experimental — All World Languages (Google Translate)"));
+    m_experimentalNote->setText(
+        tr("Auto-translates the English interface into any Google Translate supported language and caches translations locally."));
+    m_experimentalSearch->setPlaceholderText(tr("Search 130+ languages..."));
+
     if (BuildConfig.TRANSLATIONS_URL.isEmpty()) {
         m_helpUsLabel->setVisible(false);
     } else {
@@ -76,18 +164,67 @@ void LanguageSelectionWidget::retranslate()
 
 void LanguageSelectionWidget::languageRowChanged(const QModelIndex& current, const QModelIndex& previous)
 {
-    if (current == previous) {
+    if (m_syncingSelection || current == previous || !current.isValid()) {
         return;
     }
+    m_syncingSelection = true;
+    m_experimentalList->clearSelection();
+    m_experimentalList->setCurrentRow(-1);
+    m_syncingSelection = false;
+
     auto* translations = APPLICATION->translations();
     QString key = translations->data(current, Qt::UserRole).toString();
     translations->selectLanguage(key);
     translations->updateLanguage(key);
 }
 
+void LanguageSelectionWidget::experimentalItemChanged(QListWidgetItem* current, QListWidgetItem* previous)
+{
+    if (m_syncingSelection || current == previous || !current) {
+        return;
+    }
+    m_syncingSelection = true;
+    m_languageView->clearSelection();
+    m_syncingSelection = false;
+
+    const QString expKey = current->data(Qt::UserRole).toString();
+    if (!expKey.isEmpty()) {
+        APPLICATION->translations()->selectLanguage(expKey);
+    }
+}
+
+void LanguageSelectionWidget::filterExperimentalLanguages(const QString& query)
+{
+    const QString needle = query.trimmed();
+    for (int i = 0; i < m_experimentalList->count(); ++i) {
+        auto* item = m_experimentalList->item(i);
+        if (!item) {
+            continue;
+        }
+        const bool match = needle.isEmpty() || item->text().contains(needle, Qt::CaseInsensitive);
+        item->setHidden(!match);
+    }
+}
+
 void LanguageSelectionWidget::languageSettingChanged(const Setting& /*unused*/, const QVariant& /*unused*/)
 {
     auto* translations = APPLICATION->translations();
-    auto index = translations->selectedIndex();
-    m_languageView->setCurrentIndex(index);
+    const QString key = translations->selectedLanguage();
+    m_syncingSelection = true;
+    if (TranslationsModel::isExperimentalKey(key)) {
+        m_languageView->clearSelection();
+        for (int i = 0; i < m_experimentalList->count(); ++i) {
+            auto* item = m_experimentalList->item(i);
+            if (item && item->data(Qt::UserRole).toString() == key) {
+                m_experimentalList->setCurrentItem(item);
+                break;
+            }
+        }
+    } else {
+        m_experimentalList->clearSelection();
+        m_experimentalList->setCurrentRow(-1);
+        auto index = translations->selectedIndex();
+        m_languageView->setCurrentIndex(index);
+    }
+    m_syncingSelection = false;
 }

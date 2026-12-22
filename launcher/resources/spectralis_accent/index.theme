@@ -1,0 +1,11 @@
+[Icon Theme]
+Name=Spectralis (Emerald Accent)
+Comment=Minimalist emerald-accented Lucide-style SVG icons for dark themes
+Inherits=multimc
+Directories=scalable
+
+[scalable]
+Size=48
+Type=Scalable
+MinSize=16
+MaxSize=256

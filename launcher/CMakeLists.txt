@@ -437,6 +437,8 @@ set(TRANSLATIONS_SOURCES
     translations/TranslationsModel.cpp
     translations/POTranslator.h
     translations/POTranslator.cpp
+    translations/ExperimentalTranslator.h
+    translations/ExperimentalTranslator.cpp
 )
 
 set(TOOLS_SOURCES
@@ -1204,6 +1206,8 @@ qt_add_resources(LAUNCHER_RESOURCES
     resources/flat/flat.qrc
     resources/flat_white/flat_white.qrc
     resources/spectralis/spectralis_icons.qrc
+    resources/spectralis_light/spectralis_light_icons.qrc
+    resources/spectralis_accent/spectralis_accent_icons.qrc
     ui/themes/spectralis_theme.qrc
     resources/documents/documents.qrc
     resources/shaders/shaders.qrc

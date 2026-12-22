@@ -39,6 +39,9 @@ class TranslationsModel : public QAbstractListModel {
     void updateLanguage(const QString& key);
     QModelIndex selectedIndex() const;
     QString selectedLanguage() const;
+    static bool isExperimentalKey(const QString& key);
+    static QString experimentalCodeFromKey(const QString& key);
+    static QString makeExperimentalKey(const QString& code);
 
     void downloadIndex();
     void setUseSystemLocale(bool useSystemLocale) const;

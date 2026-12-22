@@ -1,6 +1,6 @@
 [Icon Theme]
-Name=Spectralis (Monochrome)
-Comment=Clean minimalist monochrome Lucide-style SVG icon theme
+Name=Spectralis (Dark UI / Light Icons)
+Comment=Minimalist light-stroke Lucide-style SVG icons for dark themes
 Inherits=multimc
 Directories=scalable
 
