@@ -1,0 +1,11 @@
+[Icon Theme]
+Name=Spectralis (Monochrome)
+Comment=Clean minimalist monochrome Lucide-style SVG icon theme
+Inherits=multimc
+Directories=scalable
+
+[scalable]
+Size=48
+Type=Scalable
+MinSize=16
+MaxSize=256
