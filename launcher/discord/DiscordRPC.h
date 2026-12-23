@@ -74,7 +74,7 @@ class DiscordRPC : public QObject {
     bool m_connecting = false;
     QString m_clientId;
     QStringList m_candidates;
-    int m_candidateIndex = 0;
+    qsizetype m_candidateIndex = 0;
     QByteArray m_readBuffer;
     std::optional<DiscordActivity> m_pendingActivity;
     QLocalSocket* m_socket = nullptr;

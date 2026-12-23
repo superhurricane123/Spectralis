@@ -291,8 +291,10 @@ QPixmap MinecraftAccount::getAvatarPixmap(int size) const
         QColor(QStringLiteral("#D97706")), QColor(QStringLiteral("#059669")), QColor(QStringLiteral("#DB2777")),
     };
     const QString name = data.profileName();
-    const uint h = qHash(name.toLower());
-    const QColor bg = (data.type == AccountType::Offline) ? QColor(QStringLiteral("#2E3440")) : kPalette.at(h % kPalette.size());
+    const size_t h = qHash(name.toLower());
+    const QColor bg = (data.type == AccountType::Offline)
+                          ? QColor(QStringLiteral("#2E3440"))
+                          : kPalette.at(static_cast<qsizetype>(h % static_cast<size_t>(kPalette.size())));
 
     const qreal radius = qMax<qreal>(4.0, s * 0.24);
     QPainterPath bgPath;

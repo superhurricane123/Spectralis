@@ -399,7 +399,8 @@ void OptimizationPackDialog::populateList()
         return;
     }
 
-    m_statusLabel->setText(tr("Found %n compatible optimization mod(s). Select which ones to install:", "", m_candidates.size()));
+    m_statusLabel->setText(
+        tr("Found %n compatible optimization mod(s). Select which ones to install:", "", static_cast<int>(m_candidates.size())));
 
     for (qsizetype i = 0; i < m_candidates.size(); ++i) {
         const auto& mod = m_candidates[i];
@@ -511,7 +512,7 @@ void OptimizationPackDialog::installSelected()
     m_selectNoneBtn->setEnabled(true);
 
     if (status == QDialog::Accepted && dlJob->wasSuccessful()) {
-        m_installedCount = toInstall.size();
+        m_installedCount = static_cast<int>(toInstall.size());
         if (auto* modList = m_instance->loaderModList()) {
             modList->update();
         }
