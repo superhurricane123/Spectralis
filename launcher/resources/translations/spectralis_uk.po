@@ -720,3 +720,57 @@ msgstr "Показує в Discord назву збірки, версію Minecraf
 
 msgid "Playing %1"
 msgstr "Грає в %1"
+
+msgid "Quick Export for Friends (.mrpack)"
+msgstr "Швидкий експорт для друзів (.mrpack)"
+
+msgid "Quick Export for Friends"
+msgstr "Швидкий експорт для друзів"
+
+msgid "Creates a small .mrpack: mods are saved as Modrinth links instead of copying .jar files."
+msgstr "Створює легкий .mrpack: моди зберігаються посиланнями з Modrinth замість копіювання .jar файлів."
+
+msgid "Pack name:"
+msgstr "Назва збірки:"
+
+msgid "Version:"
+msgstr "Версія:"
+
+msgid "Analyzing files..."
+msgstr "Аналіз файлів..."
+
+msgid "Checking mods on Modrinth..."
+msgstr "Перевірка модів на Modrinth..."
+
+msgid "Linked from Modrinth: %1"
+msgstr "За посиланнями з Modrinth: %1"
+
+msgid "Config files included (config, options.txt): %1"
+msgstr "Включено файлів конфігів (config, options.txt): %1"
+
+msgid "Worlds, logs, crash reports, screenshots and caches are excluded automatically."
+msgstr "Світи, логи, краш-репорти, скріншоти та кеш виключаються автоматично."
+
+msgid "Could not reach Modrinth — local count may be inaccurate"
+msgstr "Не вдалося зв'язатися з Modrinth — кількість локальних файлів може бути неточною"
+
+msgid "Local files not found on Modrinth: %1"
+msgstr "Локальні файли, не знайдені на Modrinth: %1"
+
+msgid "Include them in the pack (+%1)"
+msgstr "Включити їх до збірки (+%1)"
+
+msgid "Skip them (friends will need to add them manually)"
+msgstr "Пропустити (друзям потрібно буде додати їх вручну)"
+
+msgid "Skipped local mods will not be downloaded automatically for your friends."
+msgstr "Пропущені локальні моди не завантажаться у друзів автоматично."
+
+msgid "Estimated file size: ≈ %1"
+msgstr "Орієнтовний розмір файлу: ≈ %1"
+
+msgid "Save .mrpack..."
+msgstr "Зберегти .mrpack..."
+
+msgid "Saved to %1"
+msgstr "Збережено: %1"

@@ -112,6 +112,7 @@
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/ExportInstanceDialog.h"
 #include "ui/dialogs/ExportPackDialog.h"
+#include "ui/dialogs/QuickFriendExportDialog.h"
 #include "ui/dialogs/IconPickerDialog.h"
 #include "ui/dialogs/ImportResourceDialog.h"
 #include "ui/dialogs/MSALoginDialog.h"
@@ -236,6 +237,11 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         accountMenuButton->setPopupMode(QToolButton::InstantPopup);
 
         auto exportInstanceMenu = new QMenu(this);
+        m_actionQuickFriendExport =
+            new QAction(QIcon::fromTheme(QStringLiteral("modrinth")), tr("Quick Export for Friends (.mrpack)"), this);
+        connect(m_actionQuickFriendExport, &QAction::triggered, this, &MainWindow::quickFriendExport);
+        exportInstanceMenu->addAction(m_actionQuickFriendExport);
+        exportInstanceMenu->addSeparator();
         exportInstanceMenu->addAction(ui->actionExportInstanceZip);
         exportInstanceMenu->addAction(ui->actionExportInstanceMrPack);
         exportInstanceMenu->addAction(ui->actionExportInstanceFlamePack);
@@ -2422,6 +2428,14 @@ void MainWindow::on_actionExportInstanceFlamePack_triggered()
             return;
         }
         ExportPackDialog dlg(m_selectedInstance, this, ModPlatform::ResourceProvider::FLAME);
+        dlg.exec();
+    }
+}
+
+void MainWindow::quickFriendExport()
+{
+    if (m_selectedInstance) {
+        QuickFriendExportDialog dlg(m_selectedInstance, this);
         dlg.exec();
     }
 }

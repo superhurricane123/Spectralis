@@ -42,6 +42,7 @@
 #include "security/SpectralisDefender.h"
 #include "translations/ExperimentalTranslator.h"
 #include "translations/POTranslator.h"
+#include "modplatform/modrinth/QuickFriendExport.h"
 #include "ui/dialogs/OptimizationPackDialog.h"
 #include "ui/themes/SpectralisTheme.h"
 #include "ui/widgets/JavaSettingsWidget.h"
@@ -622,6 +623,33 @@ class SecurityTest : public QObject {
         QVERIFY(!clearPayload.value("args").toObject().contains("activity"));
 
         QVERIFY(!DiscordRPC::candidateSocketPaths().isEmpty());
+    }
+
+    void quickFriendExportFilter()
+    {
+        QVERIFY(QuickFriendExport::shouldExclude("saves/World/level.dat", {}));
+        QVERIFY(QuickFriendExport::shouldExclude("logs/latest.log", {}));
+        QVERIFY(QuickFriendExport::shouldExclude("crash-reports/crash-1.txt", {}));
+        QVERIFY(QuickFriendExport::shouldExclude("screenshots/shot.png", {}));
+        QVERIFY(QuickFriendExport::shouldExclude(".cache/temp.bin", {}));
+        QVERIFY(QuickFriendExport::shouldExclude("servers.dat", {}));
+        QVERIFY(QuickFriendExport::shouldExclude("../evil.jar", {}));
+        QVERIFY(QuickFriendExport::shouldExclude("/abs/mods/a.jar", {}));
+        QVERIFY(QuickFriendExport::shouldExclude("C:/mods/a.jar", {}));
+
+        QVERIFY(!QuickFriendExport::shouldExclude("config/sodium.json", {}));
+        QVERIFY(!QuickFriendExport::shouldExclude("defaultconfigs/forge.toml", {}));
+        QVERIFY(!QuickFriendExport::shouldExclude("options.txt", {}));
+        QVERIFY(!QuickFriendExport::shouldExclude("mods/a.jar", {}));
+        QVERIFY(!QuickFriendExport::shouldExclude("mods/b.jar.disabled", {}));
+        QVERIFY(!QuickFriendExport::shouldExclude("shaderpacks/c.zip", {}));
+
+        const QSet<QString> skipped{ QStringLiteral("mods/a.jar") };
+        QVERIFY(QuickFriendExport::shouldExclude("mods/a.jar", skipped));
+        QVERIFY(!QuickFriendExport::shouldExclude("mods/b.jar", skipped));
+        QVERIFY(!QuickFriendExport::isLinkableContent("mods/readme.txt"));
+
+        QVERIFY(QuickFriendExport::estimateMrpackSize(10, 1000, 0) < QuickFriendExport::estimateMrpackSize(10, 1000, 5000));
     }
 };
 

@@ -170,6 +170,7 @@ class MainWindow : public QMainWindow {
     void on_actionExportInstanceZip_triggered();
     void on_actionExportInstanceMrPack_triggered();
     void on_actionExportInstanceFlamePack_triggered();
+    void quickFriendExport();
 
     void on_actionRenameInstance_triggered();
 
@@ -299,6 +300,7 @@ class MainWindow : public QMainWindow {
     QAction* m_actionSetCover = nullptr;
     QAction* m_actionRemoveCover = nullptr;
     QAction* m_actionQuickJoinServer = nullptr;
+    QAction* m_actionQuickFriendExport = nullptr;
 
     QFrame* m_contextBar = nullptr;
     QLabel* m_ctxIconLabel = nullptr;

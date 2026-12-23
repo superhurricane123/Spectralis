@@ -559,6 +559,8 @@ set(MODRINTH_SOURCES
     modplatform/modrinth/ModrinthInstanceCreationTask.h
     modplatform/modrinth/ModrinthPackExportTask.cpp
     modplatform/modrinth/ModrinthPackExportTask.h
+    modplatform/modrinth/QuickFriendExport.cpp
+    modplatform/modrinth/QuickFriendExport.h
 )
 
 set(PACKWIZ_SOURCES
@@ -1056,6 +1058,8 @@ SET(LAUNCHER_SOURCES
     ui/dialogs/LauncherMigrationDialog.h
     ui/dialogs/OptimizationPackDialog.cpp
     ui/dialogs/OptimizationPackDialog.h
+    ui/dialogs/QuickFriendExportDialog.cpp
+    ui/dialogs/QuickFriendExportDialog.h
     ui/dialogs/YggdrasilLoginDialog.cpp
     ui/dialogs/YggdrasilLoginDialog.h
     ui/dialogs/ProfileSelectDialog.cpp

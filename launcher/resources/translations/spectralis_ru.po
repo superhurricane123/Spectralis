@@ -720,3 +720,57 @@ msgstr "Показывает в Discord название сборки, верс�
 
 msgid "Playing %1"
 msgstr "Играет в %1"
+
+msgid "Quick Export for Friends (.mrpack)"
+msgstr "Быстрый экспорт для друзей (.mrpack)"
+
+msgid "Quick Export for Friends"
+msgstr "Быстрый экспорт для друзей"
+
+msgid "Creates a small .mrpack: mods are saved as Modrinth links instead of copying .jar files."
+msgstr "Создаёт лёгкий .mrpack: моды сохраняются ссылками с Modrinth вместо копирования .jar файлов."
+
+msgid "Pack name:"
+msgstr "Название сборки:"
+
+msgid "Version:"
+msgstr "Версия:"
+
+msgid "Analyzing files..."
+msgstr "Анализ файлов..."
+
+msgid "Checking mods on Modrinth..."
+msgstr "Проверка модов на Modrinth..."
+
+msgid "Linked from Modrinth: %1"
+msgstr "По ссылкам с Modrinth: %1"
+
+msgid "Config files included (config, options.txt): %1"
+msgstr "Включено файлов конфигов (config, options.txt): %1"
+
+msgid "Worlds, logs, crash reports, screenshots and caches are excluded automatically."
+msgstr "Миры, логи, краш-репорты, скриншоты и кэш исключаются автоматически."
+
+msgid "Could not reach Modrinth — local count may be inaccurate"
+msgstr "Не удалось связаться с Modrinth — число локальных файлов может быть неточным"
+
+msgid "Local files not found on Modrinth: %1"
+msgstr "Локальные файлы, не найденные на Modrinth: %1"
+
+msgid "Include them in the pack (+%1)"
+msgstr "Включить их в сборку (+%1)"
+
+msgid "Skip them (friends will need to add them manually)"
+msgstr "Пропустить (друзьям нужно будет добавить их вручную)"
+
+msgid "Skipped local mods will not be downloaded automatically for your friends."
+msgstr "Пропущенные локальные моды не скачаются у друзей автоматически."
+
+msgid "Estimated file size: ≈ %1"
+msgstr "Примерный размер файла: ≈ %1"
+
+msgid "Save .mrpack..."
+msgstr "Сохранить .mrpack..."
+
+msgid "Saved to %1"
+msgstr "Сохранено: %1"
