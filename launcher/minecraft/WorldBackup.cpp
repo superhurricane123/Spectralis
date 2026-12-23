@@ -147,13 +147,22 @@ Result<QString> WorldBackup::backupInstanceWorlds(const QString& instanceRoot, c
         return std::unexpected(QCoreApplication::translate("WorldBackup", "Could not create backups directory: %1").arg(backupsDir));
     }
 
-    const QString stamp = QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyyMMdd-HHmmss"));
-    QString zipPath = QDir(backupsDir).filePath(QStringLiteral("world-backup-%1.zip").arg(stamp));
-    int suffix = 1;
-    while (QFileInfo::exists(zipPath) && suffix < 1000) {
-        zipPath = QDir(backupsDir).filePath(QStringLiteral("world-backup-%1-%2.zip").arg(stamp).arg(suffix, 2, 10, QLatin1Char('0')));
-        ++suffix;
+    const QString stamp = QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyyMMdd-HHmmss-zzz"));
+    const QString prefix = QStringLiteral("world-backup-%1-").arg(stamp);
+    int nextSuffix = 0;
+    const QStringList existingSameStamp = QDir(backupsDir).entryList({ prefix + QStringLiteral("*.zip") }, QDir::Files);
+    for (const QString& name : existingSameStamp) {
+        QString numPart = name.mid(prefix.size());
+        if (numPart.endsWith(QStringLiteral(".zip"), Qt::CaseInsensitive)) {
+            numPart.chop(4);
+        }
+        bool ok = false;
+        const int val = numPart.toInt(&ok);
+        if (ok && val >= nextSuffix) {
+            nextSuffix = val + 1;
+        }
     }
+    QString zipPath = QDir(backupsDir).filePath(QStringLiteral("%1%2.zip").arg(prefix).arg(nextSuffix, 3, 10, QLatin1Char('0')));
 
     MMCZip::ArchiveWriter writer(zipPath);
     if (const auto openRes = writer.open(); !openRes) {

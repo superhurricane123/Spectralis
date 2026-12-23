@@ -39,9 +39,15 @@
 
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QPainter>
+#include <QPainterPath>
 #include <QPushButton>
+#include <QSlider>
+#include <QStyleOptionSlider>
+#include <algorithm>
 #include "Application.h"
 #include "BaseVersionList.h"
 #include "BuildConfig.h"
@@ -58,6 +64,136 @@
 #include "ui/java/InstallJavaDialog.h"
 
 #include "ui_JavaSettingsWidget.h"
+
+class RamZoneSlider final : public QSlider {
+   public:
+    RamZoneSlider(uint64_t totalRamMiB, uint64_t safeMaxMiB, QWidget* parent = nullptr)
+        : QSlider(Qt::Horizontal, parent), m_totalRamMiB(totalRamMiB), m_safeMaxMiB(safeMaxMiB)
+    {
+        setFixedHeight(26);
+        setCursor(Qt::PointingHandCursor);
+    }
+
+   protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing, true);
+
+        const int trackH = 8;
+        const int marginX = 9;
+        const int trackW = qMax(10, width() - marginX * 2);
+        const int trackY = height() / 2 - trackH / 2;
+        const QRectF trackRect(marginX, trackY, trackW, trackH);
+
+        const int minV = minimum();
+        const int maxV = qMax(minV + 1, maximum());
+        auto toX = [&](double v) {
+            const double ratio = std::clamp((v - minV) / static_cast<double>(maxV - minV), 0.0, 1.0);
+            return marginX + ratio * trackW;
+        };
+
+        QPainterPath trackClip;
+        trackClip.addRoundedRect(trackRect, trackH / 2.0, trackH / 2.0);
+        p.save();
+        p.setClipPath(trackClip);
+
+        const double safeX = toX(static_cast<double>(m_safeMaxMiB));
+        const double warnEndX = (m_totalRamMiB > 0) ? toX(static_cast<double>(m_totalRamMiB) * 0.90) : (marginX + trackW);
+
+        // Background safety zones: Safe (emerald), Caution (amber), Danger (red)
+        p.fillRect(QRectF(marginX, trackY, qMax(0.0, safeX - marginX), trackH), QColor(27, 217, 106, 78));
+        if (warnEndX > safeX) {
+            p.fillRect(QRectF(safeX, trackY, warnEndX - safeX, trackH), QColor(245, 158, 11, 90));
+        }
+        if (marginX + trackW > warnEndX) {
+            p.fillRect(QRectF(warnEndX, trackY, (marginX + trackW) - warnEndX, trackH), QColor(239, 68, 68, 105));
+        }
+
+        // Active value fill
+        const double valX = toX(static_cast<double>(value()));
+        QColor activeColor(0x1B, 0xD9, 0x6A);
+        if (m_totalRamMiB > 0 && static_cast<uint64_t>(value()) >= m_totalRamMiB) {
+            activeColor = QColor(0xEF, 0x44, 0x44);
+        } else if (m_totalRamMiB > 0 && static_cast<uint64_t>(value()) > m_safeMaxMiB) {
+            activeColor = QColor(0xF5, 0x9E, 0x0B);
+        }
+        p.fillRect(QRectF(marginX, trackY, qMax(0.0, valX - marginX), trackH), activeColor);
+        p.restore();
+
+        // Subtle track border
+        p.setPen(QPen(palette().color(QPalette::Mid), 1.0));
+        p.setBrush(Qt::NoBrush);
+        p.drawRoundedRect(trackRect, trackH / 2.0, trackH / 2.0);
+
+        // Circular handle
+        const bool isLight = palette().color(QPalette::Window).lightness() > 128;
+        p.setPen(QPen(isLight ? QColor(0xFF, 0xFF, 0xFF) : QColor(0x0D, 0x11, 0x16), 2.0));
+        p.setBrush(activeColor);
+        p.drawEllipse(QPointF(valX, height() / 2.0), 8.0, 8.0);
+    }
+
+   private:
+    uint64_t m_totalRamMiB = 0;
+    uint64_t m_safeMaxMiB = 4096;
+};
+
+QString JavaSettingsWidget::jvmPresetFlags(const QString& presetId)
+{
+    if (presetId == QStringLiteral("aikar")) {
+        return QStringLiteral(
+            "-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions "
+            "-XX:+DisableExplicitGC -XX:+AlwaysPreTouch -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 "
+            "-XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:G1HeapWastePercent=5 -XX:G1MixedGCCountTarget=4 "
+            "-XX:InitiatingHeapOccupancyPercent=15 -XX:G1MixedGCLiveThresholdPercent=90 -XX:G1RSetUpdatingPauseTimePercent=5 "
+            "-XX:SurvivorRatio=32 -XX:+PerfDisableSharedMem -XX:MaxTenuringThreshold=1");
+    }
+    if (presetId == QStringLiteral("zgc")) {
+        return QStringLiteral("-XX:+UseZGC -XX:+ZGenerational");
+    }
+    if (presetId == QStringLiteral("shenandoah")) {
+        return QStringLiteral("-XX:+UseShenandoahGC -XX:+AlwaysPreTouch");
+    }
+    return {};
+}
+
+QString JavaSettingsWidget::detectJvmPreset(const QString& args)
+{
+    const QString normalized = args.simplified();
+    if (normalized.isEmpty()) {
+        return QStringLiteral("default");
+    }
+    for (const QString& preset : { QStringLiteral("aikar"), QStringLiteral("zgc"), QStringLiteral("shenandoah") }) {
+        if (normalized == jvmPresetFlags(preset).simplified()) {
+            return preset;
+        }
+    }
+    return QStringLiteral("custom");
+}
+
+uint64_t JavaSettingsWidget::computeSafeMaxRamMiB(uint64_t totalRamMiB)
+{
+    if (totalRamMiB == 0) {
+        return 4096;
+    }
+    const uint64_t cap75 = (totalRamMiB * 75) / 100;
+    const uint64_t leave2G = (totalRamMiB > 2048) ? (totalRamMiB - 2048) : (totalRamMiB / 2);
+    return std::min(cap75, leave2G);
+}
+
+JavaSettingsWidget::RamSafetyLevel JavaSettingsWidget::evaluateRamSafety(uint64_t allocatedMiB, uint64_t totalRamMiB)
+{
+    if (totalRamMiB == 0) {
+        return RamSafetyLevel::Safe;
+    }
+    if (allocatedMiB >= totalRamMiB) {
+        return RamSafetyLevel::Danger;
+    }
+    if (allocatedMiB > computeSafeMaxRamMiB(totalRamMiB)) {
+        return RamSafetyLevel::Warning;
+    }
+    return RamSafetyLevel::Safe;
+}
 
 JavaSettingsWidget::JavaSettingsWidget(MinecraftInstance* instance, QWidget* parent)
     : QWidget(parent), m_instance(instance), m_ui(new Ui::JavaSettingsWidget)
@@ -115,6 +251,18 @@ JavaSettingsWidget::JavaSettingsWidget(MinecraftInstance* instance, QWidget* par
     connect(m_ui->maxMemSpinBox, &QSpinBox::valueChanged, this, &JavaSettingsWidget::updateThresholds);
     connect(m_ui->minMemSpinBox, &QSpinBox::valueChanged, this, &JavaSettingsWidget::updateThresholds);
 
+    m_ui->labelSystemRamInfo->setProperty("muted", true);
+    m_ui->labelJvmPresetDesc->setProperty("muted", true);
+
+    m_ui->jvmPresetComboBox->addItem(tr("Standard (Default)"), QStringLiteral("default"));
+    m_ui->jvmPresetComboBox->addItem(tr("Aikar's Flags"), QStringLiteral("aikar"));
+    m_ui->jvmPresetComboBox->addItem(tr("Generational ZGC (Java 21+)"), QStringLiteral("zgc"));
+    m_ui->jvmPresetComboBox->addItem(tr("Shenandoah GC"), QStringLiteral("shenandoah"));
+    m_ui->jvmPresetComboBox->addItem(tr("Custom"), QStringLiteral("custom"));
+    connect(m_ui->jvmPresetComboBox, &QComboBox::currentIndexChanged, this, &JavaSettingsWidget::onJvmPresetChanged);
+    connect(m_ui->jvmArgsTextBox, &QPlainTextEdit::textChanged, this, &JavaSettingsWidget::onJvmArgsManuallyEdited);
+
+    setupSmartRamSlider();
     loadSettings();
     updateThresholds();
 }
@@ -175,6 +323,97 @@ void JavaSettingsWidget::warnAboutUnresolvablePinnedPaths() const
         ->exec();
 }
 
+void JavaSettingsWidget::setupSmartRamSlider()
+{
+    const uint64_t sysMiB = HardwareInfo::totalRamMiB();
+    const uint64_t safeMaxMiB = computeSafeMaxRamMiB(sysMiB);
+    const int sliderMax = qMax<int>(4096, static_cast<int>(std::min<uint64_t>(sysMiB > 0 ? sysMiB : 16384, 65536)));
+
+    m_ramSlider = new RamZoneSlider(sysMiB, safeMaxMiB, m_ui->memoryGroupBox);
+    m_ramSlider->setMinimum(512);
+    m_ramSlider->setMaximum(sliderMax);
+    m_ramSlider->setSingleStep(128);
+    m_ramSlider->setPageStep(512);
+
+    connect(m_ramSlider, &QSlider::valueChanged, this, [this](int val) {
+        const int snapped = qBound(512, ((val + 64) / 128) * 128, m_ramSlider->maximum());
+        if (m_ui->maxMemSpinBox->value() != snapped) {
+            m_ui->maxMemSpinBox->setValue(snapped);
+        }
+    });
+
+    m_ui->ramSliderContainer->addWidget(m_ramSlider);
+
+    auto* captionsLayout = new QHBoxLayout();
+    auto* minLbl = new QLabel(QStringLiteral("0.5 GB"), m_ui->memoryGroupBox);
+    auto* safeLbl = new QLabel(tr("Safe ≤ %1 GB").arg(static_cast<double>(safeMaxMiB) / 1024.0, 0, 'f', 1), m_ui->memoryGroupBox);
+    auto* maxLbl = new QLabel(QStringLiteral("%1 GB").arg(static_cast<double>(sliderMax) / 1024.0, 0, 'f', 1), m_ui->memoryGroupBox);
+    minLbl->setProperty("muted", true);
+    safeLbl->setProperty("muted", true);
+    maxLbl->setProperty("muted", true);
+    captionsLayout->addWidget(minLbl);
+    captionsLayout->addStretch(1);
+    captionsLayout->addWidget(safeLbl);
+    captionsLayout->addStretch(1);
+    captionsLayout->addWidget(maxLbl);
+    m_ui->ramSliderContainer->addLayout(captionsLayout);
+
+    if (sysMiB > 0) {
+        m_ui->labelSystemRamInfo->setText(tr("System RAM: %1 GB • Recommended safe maximum: %2 GB (keeps 2 GB+ and ≥25% for OS)")
+                                              .arg(static_cast<double>(sysMiB) / 1024.0, 0, 'f', 1)
+                                              .arg(static_cast<double>(safeMaxMiB) / 1024.0, 0, 'f', 1));
+    } else {
+        m_ui->labelSystemRamInfo->setText(tr("Could not detect total system RAM."));
+    }
+}
+
+void JavaSettingsWidget::onJvmPresetChanged(int index)
+{
+    if (m_updatingJvmPreset || index < 0) {
+        return;
+    }
+    const QString presetId = m_ui->jvmPresetComboBox->itemData(index).toString();
+    if (presetId != QStringLiteral("custom")) {
+        m_updatingJvmPreset = true;
+        m_ui->jvmArgsTextBox->setPlainText(jvmPresetFlags(presetId));
+        m_updatingJvmPreset = false;
+    }
+    updateJvmPresetDescription(presetId);
+}
+
+void JavaSettingsWidget::onJvmArgsManuallyEdited()
+{
+    if (m_updatingJvmPreset) {
+        return;
+    }
+    const QString detected = detectJvmPreset(m_ui->jvmArgsTextBox->toPlainText());
+    const int idx = m_ui->jvmPresetComboBox->findData(detected);
+    if (idx >= 0 && m_ui->jvmPresetComboBox->currentIndex() != idx) {
+        m_updatingJvmPreset = true;
+        m_ui->jvmPresetComboBox->setCurrentIndex(idx);
+        m_updatingJvmPreset = false;
+    }
+    updateJvmPresetDescription(detected);
+}
+
+void JavaSettingsWidget::updateJvmPresetDescription(const QString& presetId)
+{
+    if (presetId == QStringLiteral("aikar")) {
+        m_ui->labelJvmPresetDesc->setText(
+            tr("Tuned G1GC flags that reduce lag spikes on heavily modded instances (works best with 4–12 GB RAM)."));
+    } else if (presetId == QStringLiteral("zgc")) {
+        m_ui->labelJvmPresetDesc->setText(
+            tr("Ultra-low-latency Generational ZGC garbage collector. Requires Java 21 or newer and works great with 8 GB+ RAM."));
+    } else if (presetId == QStringLiteral("shenandoah")) {
+        m_ui->labelJvmPresetDesc->setText(
+            tr("Low-pause concurrent collector for smooth frame times. Supported on builds that include Shenandoah (e.g., Temurin/Azul)."));
+    } else if (presetId == QStringLiteral("custom")) {
+        m_ui->labelJvmPresetDesc->setText(tr("Using your custom JVM arguments."));
+    } else {
+        m_ui->labelJvmPresetDesc->setText(tr("Clean default Java settings recommended for vanilla and lightweight instances."));
+    }
+}
+
 void JavaSettingsWidget::loadSettings()
 {
     SettingsObject* settings = nullptr;
@@ -223,7 +462,16 @@ void JavaSettingsWidget::loadSettings()
 
     // Java arguments
     m_ui->javaArgumentsGroupBox->setChecked(m_instance == nullptr || settings->get("OverrideJavaArgs").toBool());
-    m_ui->jvmArgsTextBox->setPlainText(settings->get("JvmArgs").toString());
+    m_updatingJvmPreset = true;
+    const QString jvmArgs = settings->get("JvmArgs").toString();
+    m_ui->jvmArgsTextBox->setPlainText(jvmArgs);
+    const QString detected = detectJvmPreset(jvmArgs);
+    const int presetIdx = m_ui->jvmPresetComboBox->findData(detected);
+    if (presetIdx >= 0) {
+        m_ui->jvmPresetComboBox->setCurrentIndex(presetIdx);
+    }
+    m_updatingJvmPreset = false;
+    updateJvmPresetDescription(detected);
 }
 
 void JavaSettingsWidget::saveSettings()
@@ -417,21 +665,34 @@ void JavaSettingsWidget::onJavaAutodetect()
 }
 void JavaSettingsWidget::updateThresholds()
 {
-    auto sysMiB = HardwareInfo::totalRamMiB();
-    unsigned int maxMem = m_ui->maxMemSpinBox->value();
-    unsigned int minMem = m_ui->minMemSpinBox->value();
+    const uint64_t sysMiB = HardwareInfo::totalRamMiB();
+    const unsigned int maxMem = m_ui->maxMemSpinBox->value();
+    const unsigned int minMem = m_ui->minMemSpinBox->value();
+
+    if (m_ramSlider) {
+        const int clamped = qBound(m_ramSlider->minimum(), static_cast<int>(maxMem), m_ramSlider->maximum());
+        if (m_ramSlider->value() != clamped) {
+            m_ramSlider->blockSignals(true);
+            m_ramSlider->setValue(clamped);
+            m_ramSlider->blockSignals(false);
+        }
+        m_ramSlider->update();
+    }
 
     const QString warningColour(QStringLiteral("<span style='color:#f5c211'>%1</span>"));
+    const RamSafetyLevel safety = evaluateRamSafety(maxMem, sysMiB);
 
-    if (maxMem >= sysMiB) {
+    if (safety == RamSafetyLevel::Danger) {
         m_ui->labelMaxMemNotice->setText(
-            QString("<span style='color:red'>%1</span>").arg(tr("Your maximum memory allocation exceeds your system memory capacity.")));
-        m_ui->labelMaxMemNotice->show();
-    } else if (static_cast<uint64_t>(maxMem) * 10 > sysMiB * 9) {
-        m_ui->labelMaxMemNotice->setText(warningColour.arg(tr("Your maximum memory allocation is close to your system memory capacity.")));
+            QString("<span style='color:#ef4444'>%1</span>").arg(tr("Your maximum memory allocation exceeds your system memory capacity.")));
         m_ui->labelMaxMemNotice->show();
     } else if (maxMem < minMem) {
         m_ui->labelMaxMemNotice->setText(warningColour.arg(tr("Your maximum memory allocation is below the minimum memory allocation.")));
+        m_ui->labelMaxMemNotice->show();
+    } else if (safety == RamSafetyLevel::Warning) {
+        m_ui->labelMaxMemNotice->setText(
+            warningColour.arg(tr("Warning: Allocating more than 75% of system RAM or leaving less than 2 GB for your OS may cause "
+                                 "stuttering or crashes.")));
         m_ui->labelMaxMemNotice->show();
     } else {
         m_ui->labelMaxMemNotice->hide();

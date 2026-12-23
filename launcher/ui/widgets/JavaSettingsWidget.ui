@@ -358,6 +358,23 @@
        </layout>
       </item>
       <item>
+       <widget class="QLabel" name="labelSystemRamInfo">
+        <property name="text">
+         <string/>
+        </property>
+        <property name="wordWrap">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <layout class="QVBoxLayout" name="ramSliderContainer">
+        <property name="spacing">
+         <number>2</number>
+        </property>
+       </layout>
+      </item>
+      <item>
        <widget class="QCheckBox" name="lowMemWarningCheckBox">
         <property name="text">
          <string>Warn when there is not enough free memory</string>
@@ -368,6 +385,9 @@
        <widget class="QLabel" name="labelMaxMemNotice">
         <property name="text">
          <string>Memory Notice</string>
+        </property>
+        <property name="wordWrap">
+         <bool>true</bool>
         </property>
        </widget>
       </item>
@@ -389,7 +409,30 @@
       <bool>false</bool>
      </property>
      <layout class="QGridLayout" name="gridLayout_6">
-      <item row="1" column="1">
+      <item row="0" column="0">
+       <widget class="QLabel" name="labelJvmPreset">
+        <property name="text">
+         <string>JVM Preset:</string>
+        </property>
+        <property name="buddy">
+         <cstring>jvmPresetComboBox</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="1">
+       <widget class="QComboBox" name="jvmPresetComboBox"/>
+      </item>
+      <item row="1" column="0" colspan="2">
+       <widget class="QLabel" name="labelJvmPresetDesc">
+        <property name="text">
+         <string/>
+        </property>
+        <property name="wordWrap">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="0" colspan="2">
        <widget class="QPlainTextEdit" name="jvmArgsTextBox"/>
       </item>
      </layout>

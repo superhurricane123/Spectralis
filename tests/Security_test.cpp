@@ -43,6 +43,7 @@
 #include "translations/POTranslator.h"
 #include "ui/dialogs/OptimizationPackDialog.h"
 #include "ui/themes/SpectralisTheme.h"
+#include "ui/widgets/JavaSettingsWidget.h"
 
 class SecurityTest : public QObject {
     Q_OBJECT
@@ -557,6 +558,29 @@ class SecurityTest : public QObject {
         const QDir backupsDir(instRoot + "/backups");
         const QStringList remaining = backupsDir.entryList({ "world-backup-*.zip" }, QDir::Files);
         QCOMPARE(remaining.size(), 3);
+    }
+
+    void testJvmPresetsAndRamSafety()
+    {
+        // Safe RAM cap: min(75% of RAM, RAM - 2048 MiB)
+        QCOMPARE(JavaSettingsWidget::computeSafeMaxRamMiB(16384), static_cast<uint64_t>(12288));
+        QCOMPARE(JavaSettingsWidget::computeSafeMaxRamMiB(8192), static_cast<uint64_t>(6144));
+        QCOMPARE(JavaSettingsWidget::computeSafeMaxRamMiB(4096), static_cast<uint64_t>(2048));
+
+        QCOMPARE(JavaSettingsWidget::evaluateRamSafety(8192, 16384), JavaSettingsWidget::RamSafetyLevel::Safe);
+        QCOMPARE(JavaSettingsWidget::evaluateRamSafety(12288, 16384), JavaSettingsWidget::RamSafetyLevel::Safe);
+        QCOMPARE(JavaSettingsWidget::evaluateRamSafety(13312, 16384), JavaSettingsWidget::RamSafetyLevel::Warning);
+        QCOMPARE(JavaSettingsWidget::evaluateRamSafety(16384, 16384), JavaSettingsWidget::RamSafetyLevel::Danger);
+
+        QCOMPARE(JavaSettingsWidget::evaluateRamSafety(2048, 4096), JavaSettingsWidget::RamSafetyLevel::Safe);
+        QCOMPARE(JavaSettingsWidget::evaluateRamSafety(2560, 4096), JavaSettingsWidget::RamSafetyLevel::Warning);
+
+        // JVM preset round-trip detection
+        QCOMPARE(JavaSettingsWidget::detectJvmPreset(""), QString("default"));
+        QCOMPARE(JavaSettingsWidget::detectJvmPreset(JavaSettingsWidget::jvmPresetFlags("aikar")), QString("aikar"));
+        QCOMPARE(JavaSettingsWidget::detectJvmPreset(JavaSettingsWidget::jvmPresetFlags("zgc")), QString("zgc"));
+        QCOMPARE(JavaSettingsWidget::detectJvmPreset(JavaSettingsWidget::jvmPresetFlags("shenandoah")), QString("shenandoah"));
+        QCOMPARE(JavaSettingsWidget::detectJvmPreset("-Xmx4G -Dsome.custom=true"), QString("custom"));
     }
 };
 

@@ -42,6 +42,7 @@
 
 class MinecraftInstance;
 class QLineEdit;
+class RamZoneSlider;
 
 namespace Ui {
 class JavaSettingsWidget;
@@ -51,6 +52,12 @@ class JavaSettingsWidget : public QWidget {
     Q_OBJECT
 
    public:
+    enum class RamSafetyLevel {
+        Safe,
+        Warning,
+        Danger,
+    };
+
     explicit JavaSettingsWidget(QWidget* parent = nullptr) : JavaSettingsWidget(nullptr, parent) {}
     explicit JavaSettingsWidget(MinecraftInstance* instance, QWidget* parent = nullptr);
     ~JavaSettingsWidget() override;
@@ -58,20 +65,31 @@ class JavaSettingsWidget : public QWidget {
     void loadSettings();
     void saveSettings();
 
+    static QString jvmPresetFlags(const QString& presetId);
+    static QString detectJvmPreset(const QString& args);
+    static uint64_t computeSafeMaxRamMiB(uint64_t totalRamMiB);
+    static RamSafetyLevel evaluateRamSafety(uint64_t allocatedMiB, uint64_t totalRamMiB);
+
    private slots:
     void onJavaBrowse();
     void onJavaAutodetect();
     void onJavaTest();
     void onJavaBrowseMajor(int major);
     void onJavaDetectMajor(int major);
+    void onJvmPresetChanged(int index);
+    void onJvmArgsManuallyEdited();
     void updateThresholds();
 
    private:
     void setupPinnedJavaRows();
+    void setupSmartRamSlider();
+    void updateJvmPresetDescription(const QString& presetId);
     void warnAboutUnresolvablePinnedPaths() const;
 
     MinecraftInstance* m_instance;
     Ui::JavaSettingsWidget* m_ui;
     unique_qobject_ptr<JavaCommon::TestCheck> m_checker;
     QMap<int, QLineEdit*> m_pinnedJavaEdits;
+    RamZoneSlider* m_ramSlider = nullptr;
+    bool m_updatingJvmPreset = false;
 };

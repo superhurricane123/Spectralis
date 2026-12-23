@@ -666,3 +666,48 @@ msgstr "Не вдалося створити бекап світів перед 
 
 msgid "Could not create a world backup before updating the modpack:\n%1\n\nContinue anyway?"
 msgstr "Не вдалося створити бекап світів перед оновленням збірки:\n%1\n\nВсе одно продовжити?"
+
+msgid "JVM Preset:"
+msgstr "Пресет прапорів JVM:"
+
+msgid "Standard (Default)"
+msgstr "Стандартні"
+
+msgid "Aikar's Flags"
+msgstr "Aikar's Flags"
+
+msgid "Generational ZGC (Java 21+)"
+msgstr "Generational ZGC (Java 21+)"
+
+msgid "Shenandoah GC"
+msgstr "Shenandoah GC"
+
+msgid "Custom"
+msgstr "Власні"
+
+msgid "Tuned G1GC flags that reduce lag spikes on heavily modded instances (works best with 4–12 GB RAM)."
+msgstr "Оптимізовані прапори G1GC для зменшення фризів на важких збірках (найкраще з 4–12 ГБ RAM)."
+
+msgid "Ultra-low-latency Generational ZGC garbage collector. Requires Java 21 or newer and works great with 8 GB+ RAM."
+msgstr "Збирач сміття ZGC із мінімальними затримками. Потрібна Java 21+ та бажано 8 ГБ+ RAM."
+
+msgid "Low-pause concurrent collector for smooth frame times. Supported on builds that include Shenandoah (e.g., Temurin/Azul)."
+msgstr "Плавний збирач сміття з короткими паузами (підтримується у збірках Java з Shenandoah, наприклад Temurin/Azul)."
+
+msgid "Using your custom JVM arguments."
+msgstr "Використовуються ваші власні аргументи JVM."
+
+msgid "Clean default Java settings recommended for vanilla and lightweight instances."
+msgstr "Стандартні налаштування Java — оптимально для ванілі та легких збірок."
+
+msgid "Safe ≤ %1 GB"
+msgstr "Безпечно ≤ %1 ГБ"
+
+msgid "System RAM: %1 GB • Recommended safe maximum: %2 GB (keeps 2 GB+ and ≥25% for OS)"
+msgstr "ОЗП ПК: %1 ГБ • Безпечний максимум: %2 ГБ (залишає 2 ГБ+ і ≥25% для системи)"
+
+msgid "Could not detect total system RAM."
+msgstr "Не вдалося визначити обсяг ОЗП."
+
+msgid "Warning: Allocating more than 75% of system RAM or leaving less than 2 GB for your OS may cause stuttering or crashes."
+msgstr "Увага: виділення понад 75% пам'яті або менше 2 ГБ для системи може спричинити фризи чи вильоти."
