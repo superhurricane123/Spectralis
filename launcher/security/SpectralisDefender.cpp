@@ -88,6 +88,8 @@ const QStringList& trustedDomainSuffixes()
         QStringLiteral("azul.com"),
         QStringLiteral("bell-sw.com"),
         QStringLiteral("translate.googleapis.com"),
+        QStringLiteral("ely.by"),
+        QStringLiteral("authlib-injector.yushi.moe"),
         QStringLiteral("imgur.com"),
         QStringLiteral("gravatar.com"),
     };

@@ -52,6 +52,7 @@
 
 #include "minecraft/auth/AccountData.h"
 #include "minecraft/auth/AuthFlow.h"
+#include "minecraft/auth/steps/YggdrasilStep.h"
 
 MinecraftAccount::MinecraftAccount(QObject* parent) : QObject(parent)
 {
@@ -72,6 +73,28 @@ MinecraftAccountPtr MinecraftAccount::createBlankMSA()
     MinecraftAccountPtr account(new MinecraftAccount());
     account->data.type = AccountType::MSA;
     return account;
+}
+
+MinecraftAccountPtr MinecraftAccount::createYggdrasil(const QString& serverUrl)
+{
+    const QString normalized = YggdrasilStep::normalizeServerUrl(serverUrl);
+    if (normalized.isEmpty()) {
+        return nullptr;
+    }
+    auto account = makeShared<MinecraftAccount>();
+    account->data.type = AccountType::Yggdrasil;
+    account->data.yggdrasilUrl = normalized;
+    account->data.yggdrasilToken.extra[QStringLiteral("clientToken")] = QUuid::createUuid().toString(QUuid::Id128);
+    return account;
+}
+
+bool MinecraftAccount::isElyBy() const
+{
+    if (data.type != AccountType::Yggdrasil || data.yggdrasilUrl.isEmpty()) {
+        return false;
+    }
+    const QString host = QUrl(data.yggdrasilUrl).host().toLower();
+    return host == QStringLiteral("ely.by") || host.endsWith(QStringLiteral(".ely.by"));
 }
 
 bool MinecraftAccount::isValidOfflineUsername(const QString& username)
@@ -144,6 +167,18 @@ shared_qobject_ptr<AuthFlow> MinecraftAccount::login(bool useDeviceCode)
     Q_ASSERT(m_currentTask.get() == nullptr);
 
     m_currentTask.reset(new AuthFlow(&data, useDeviceCode ? AuthFlow::Action::DeviceCode : AuthFlow::Action::Login));
+    connect(m_currentTask.get(), &Task::succeeded, this, &MinecraftAccount::authSucceeded);
+    connect(m_currentTask.get(), &Task::failed, this, &MinecraftAccount::authFailed);
+    connect(m_currentTask.get(), &Task::aborted, this, [this] { authFailed(tr("Aborted")); });
+    emit activityChanged(true);
+    return m_currentTask;
+}
+
+shared_qobject_ptr<AuthFlow> MinecraftAccount::loginYggdrasil(const QString& username, const QString& password)
+{
+    Q_ASSERT(m_currentTask.get() == nullptr);
+
+    m_currentTask.reset(new AuthFlow(&data, username, password));
     connect(m_currentTask.get(), &Task::succeeded, this, &MinecraftAccount::authSucceeded);
     connect(m_currentTask.get(), &Task::failed, this, &MinecraftAccount::authFailed);
     connect(m_currentTask.get(), &Task::aborted, this, [this] { authFailed(tr("Aborted")); });
@@ -278,8 +313,10 @@ void MinecraftAccount::fillSession(AuthSessionPtr session)
     session->uuid = data.profileId();
     if (session->uuid.isEmpty())
         session->uuid = uuidFromUsername(session->player_name).toString(QUuid::Id128);
-    // 'msa' or 'offline', depending on account type
+    // 'msa', 'mojang', or 'offline', depending on account type
     session->user_type = typeString();
+    session->yggdrasil_url = (accountType() == AccountType::Yggdrasil) ? data.yggdrasilUrl : QString();
+    session->authlib_injector_path.clear();
     if (accountType() == AccountType::Offline) {
         if (session->access_token.isEmpty()) {
             session->access_token = "0";

@@ -85,6 +85,8 @@ class MinecraftAccount : public QObject, public Usable {
 
     static MinecraftAccountPtr createBlankMSA();
 
+    static MinecraftAccountPtr createYggdrasil(const QString& serverUrl);
+
     static bool isValidOfflineUsername(const QString& username);
 
     static MinecraftAccountPtr createOffline(const QString& username);
@@ -100,6 +102,8 @@ class MinecraftAccount : public QObject, public Usable {
 
    public: /* manipulation */
     shared_qobject_ptr<AuthFlow> login(bool useDeviceCode = false);
+
+    shared_qobject_ptr<AuthFlow> loginYggdrasil(const QString& username, const QString& password);
 
     shared_qobject_ptr<AuthFlow> refresh();
 
@@ -120,7 +124,17 @@ class MinecraftAccount : public QObject, public Usable {
 
     AccountType accountType() const noexcept { return data.type; }
 
-    bool ownsMinecraft() const { return data.type != AccountType::Offline && data.minecraftEntitlement.ownsMinecraft; }
+    QString yggdrasilUrl() const { return data.yggdrasilUrl; }
+
+    bool isElyBy() const;
+
+    bool ownsMinecraft() const
+    {
+        if (data.type == AccountType::Yggdrasil) {
+            return hasProfile();
+        }
+        return data.type != AccountType::Offline && data.minecraftEntitlement.ownsMinecraft;
+    }
 
     bool hasProfile() const { return data.profileId().size() != 0; }
 
@@ -132,6 +146,9 @@ class MinecraftAccount : public QObject, public Usable {
             } break;
             case AccountType::Offline: {
                 return "offline";
+            } break;
+            case AccountType::Yggdrasil: {
+                return "mojang";
             } break;
             default: {
                 return "unknown";

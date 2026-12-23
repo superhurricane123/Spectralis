@@ -21,8 +21,12 @@ struct AuthSession {
     QString player_name;
     // profile ID
     QString uuid;
-    // 'msa' or 'offline', depending on account type
+    // 'msa', 'mojang', or 'offline', depending on account type
     QString user_type;
+    // Yggdrasil / Ely.by authlib-injector server URL (empty for MSA/Offline)
+    QString yggdrasil_url;
+    // Resolved local SHA256-verified authlib-injector.jar path
+    QString authlib_injector_path;
     // the actual launch mode for this session
     LaunchMode launchMode;
 };

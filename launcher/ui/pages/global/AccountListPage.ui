@@ -53,6 +53,7 @@
     <bool>false</bool>
    </attribute>
    <addaction name="actionAddMicrosoft"/>
+   <addaction name="actionAddYggdrasil"/>
    <addaction name="actionAddOffline"/>
    <addaction name="actionEditOffline"/>
    <addaction name="actionRefresh"/>
@@ -88,6 +89,14 @@
   <action name="actionAddMicrosoft">
    <property name="text">
     <string>&amp;Add Microsoft</string>
+   </property>
+  </action>
+  <action name="actionAddYggdrasil">
+   <property name="text">
+    <string>Add &amp;Ely.by / Server</string>
+   </property>
+   <property name="toolTip">
+    <string>Sign in with Ely.by or a custom Yggdrasil authentication server</string>
    </property>
   </action>
   <action name="actionAddOffline">

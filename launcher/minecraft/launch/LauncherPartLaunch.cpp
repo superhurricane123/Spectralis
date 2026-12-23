@@ -93,6 +93,10 @@ void LauncherPartLaunch::executeTask()
 
     m_launchScript = instance->createLaunchScript(m_session, m_targetToJoin);
     QStringList args = instance->javaArguments();
+    if (m_session && !m_session->yggdrasil_url.isEmpty() && !m_session->authlib_injector_path.isEmpty()) {
+        args.prepend(QStringLiteral("-Dauthlibinjector.side=client"));
+        args.prepend(QStringLiteral("-javaagent:%1=%2").arg(m_session->authlib_injector_path, m_session->yggdrasil_url));
+    }
     QString allArgs = args.join(" ");
     emit logLine("Java arguments:\n  " + m_parent->censorPrivateInfo(allArgs) + "\n", MessageLevel::Launcher);
 

@@ -252,6 +252,7 @@ class MainWindow : public QMainWindow {
     void refreshShellIcons();
     void quickAddOfflineAccount();
     void quickAddMicrosoftAccount();
+    void quickAddYggdrasilAccount();
     void openLauncherMigration();
     void openDefenderDialog();
     void updateDefenderBadge(int count);

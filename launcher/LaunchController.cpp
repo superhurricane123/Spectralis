@@ -47,6 +47,7 @@
 #include "ui/dialogs/ProfileSelectDialog.h"
 #include "ui/dialogs/ProfileSetupDialog.h"
 #include "ui/dialogs/ProgressDialog.h"
+#include "ui/dialogs/YggdrasilLoginDialog.h"
 
 #include <QCheckBox>
 #include <QInputDialog>
@@ -338,8 +339,10 @@ bool LaunchController::reauthenticateAccount(const MinecraftAccountPtr& account,
     if (button == QMessageBox::StandardButton::Yes) {
         auto* accounts = APPLICATION->accounts();
         const bool isDefault = accounts->defaultAccount() == account;
-        if (account->accountType() == AccountType::MSA) {
-            auto newAccount = MSALoginDialog::newAccount(m_parentWidget);
+        if (account->accountType() == AccountType::MSA || account->accountType() == AccountType::Yggdrasil) {
+            MinecraftAccountPtr newAccount = (account->accountType() == AccountType::MSA)
+                                                 ? MSALoginDialog::newAccount(m_parentWidget)
+                                                 : YggdrasilLoginDialog::newAccount(m_parentWidget, account->yggdrasilUrl());
 
             if (newAccount != nullptr) {
                 accounts->removeAccount(accounts->index(accounts->findAccountByProfileId(account->profileId())));

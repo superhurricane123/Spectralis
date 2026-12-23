@@ -103,6 +103,7 @@
 #include "ui/dialogs/CopyInstanceDialog.h"
 #include "ui/dialogs/DefenderDialog.h"
 #include "ui/dialogs/LauncherMigrationDialog.h"
+#include "ui/dialogs/YggdrasilLoginDialog.h"
 #include "security/SpectralisDefender.h"
 #include "ui/dialogs/CreateShortcutDialog.h"
 #include "ui/dialogs/CustomMessageBox.h"
@@ -820,7 +821,14 @@ void MainWindow::updateSidebarAccount()
         auto face = account->getFace(26, 26);
         m_navAccountBtn->setIcon(face.isNull() ? QIcon::fromTheme(QStringLiteral("accounts")) : QIcon(face));
         const QString name = account->displayName();
-        const QString typeStr = account->accountType() == AccountType::Offline ? tr("Offline") : tr("Microsoft");
+        QString typeStr;
+        if (account->accountType() == AccountType::Offline) {
+            typeStr = tr("Offline");
+        } else if (account->accountType() == AccountType::Yggdrasil) {
+            typeStr = account->isElyBy() ? tr("Ely.by") : tr("Yggdrasil");
+        } else {
+            typeStr = tr("Microsoft");
+        }
         m_navAccountBtn->setToolTip(QString("%1 (%2)").arg(name, typeStr));
         const QFontMetrics fm(m_navAccountBtn->font());
         m_navAccountBtn->setText(fm.elidedText(name, Qt::ElideRight, 48));
@@ -886,6 +894,16 @@ void MainWindow::quickAddMicrosoftAccount()
     }
 
     auto account = MSALoginDialog::newAccount(this);
+    if (account) {
+        auto* accounts = APPLICATION->accounts();
+        accounts->addAccount(account);
+        accounts->setDefaultAccount(account);
+    }
+}
+
+void MainWindow::quickAddYggdrasilAccount()
+{
+    auto account = YggdrasilLoginDialog::newAccount(this);
     if (account) {
         auto* accounts = APPLICATION->accounts();
         accounts->addAccount(account);
@@ -1281,6 +1299,8 @@ void MainWindow::repopulateAccountsMenu()
     connect(addOfflineAct, &QAction::triggered, this, &MainWindow::quickAddOfflineAccount);
     auto* addMsAct = ui->accountsMenu->addAction(QIcon::fromTheme(QStringLiteral("accounts")), tr("Add Microsoft Account..."));
     connect(addMsAct, &QAction::triggered, this, &MainWindow::quickAddMicrosoftAccount);
+    auto* addYggAct = ui->accountsMenu->addAction(QIcon::fromTheme(QStringLiteral("server")), tr("Add Ely.by / Server Account..."));
+    connect(addYggAct, &QAction::triggered, this, &MainWindow::quickAddYggdrasilAccount);
     ui->accountsMenu->addSeparator();
     ui->accountsMenu->addAction(ui->actionManageSkins);
     ui->accountsMenu->addAction(ui->actionManageAccounts);

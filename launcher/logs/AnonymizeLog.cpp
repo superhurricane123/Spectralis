@@ -58,6 +58,14 @@ static const QVector<RegReplace> anonymizeRules = {
                "new refresh token: \"<TOKEN>\""),  // refresh token
     RegReplace(QRegularExpression("\"device_code\" :  \"[^\"]+\"", QRegularExpression::CaseInsensitiveOption),
                "\"device_code\" :  \"<DEVICE_CODE>\""),  // device code
+    RegReplace(QRegularExpression("\"accessToken\"\\s*:\\s*\"[^\"]+\"", QRegularExpression::CaseInsensitiveOption),
+               "\"accessToken\": \"<ACCESS_TOKEN>\""),  // Yggdrasil / Ely.by accessToken
+    RegReplace(QRegularExpression("\"clientToken\"\\s*:\\s*\"[^\"]+\"", QRegularExpression::CaseInsensitiveOption),
+               "\"clientToken\": \"<CLIENT_TOKEN>\""),  // Yggdrasil / Ely.by clientToken
+    RegReplace(QRegularExpression("(--accessToken\\s+)\\S+", QRegularExpression::CaseInsensitiveOption),
+               "\\1<ACCESS_TOKEN>"),  // CLI accessToken argument
+    RegReplace(QRegularExpression("(Bearer\\s+)[A-Za-z0-9._~+/=-]{12,}", QRegularExpression::CaseInsensitiveOption),
+               "\\1<TOKEN>"),  // HTTP Bearer token
 };
 
 void anonymizeLog(QString& log)

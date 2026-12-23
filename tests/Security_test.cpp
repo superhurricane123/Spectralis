@@ -13,6 +13,7 @@
  *  GNU General Public License for more details.
  */
 
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QJsonArray>
@@ -27,7 +28,11 @@
 #include "DesktopServices.h"
 #include "import/ExternalLauncherScanner.h"
 #include "logs/AnonymizeLog.h"
+#include "minecraft/auth/AccountList.h"
+#include "minecraft/auth/AuthSession.h"
 #include "minecraft/auth/MinecraftAccount.h"
+#include "minecraft/auth/steps/YggdrasilStep.h"
+#include "minecraft/launch/PrepareAuthlibInjector.h"
 #include "security/SpectralisDefender.h"
 #include "translations/ExperimentalTranslator.h"
 #include "translations/POTranslator.h"
@@ -229,6 +234,74 @@ class SecurityTest : public QObject {
         const auto doc = QJsonDocument::fromJson(catalogFile.readAll());
         QVERIFY(doc.isObject());
         QVERIFY(doc.object().value("strings").toArray().size() > 500);
+    }
+
+    void testYggdrasilAndAuthlibInjector()
+    {
+        // URL normalization & HTTPS enforcement
+        QCOMPARE(YggdrasilStep::normalizeServerUrl("https://ely.by/"),
+                 QString("https://authserver.ely.by/api/authlib-injector"));
+        QCOMPARE(YggdrasilStep::normalizeServerUrl("https://authserver.ely.by"),
+                 QString("https://authserver.ely.by/api/authlib-injector"));
+        QCOMPARE(YggdrasilStep::normalizeServerUrl("https://auth.example.com/api/yggdrasil/"),
+                 QString("https://auth.example.com/api/yggdrasil"));
+        QVERIFY(YggdrasilStep::normalizeServerUrl("http://insecure.example.com").isEmpty());
+        QVERIFY(YggdrasilStep::normalizeServerUrl("file:///etc/passwd").isEmpty());
+
+        // Account creation, persistence, session population
+        QVERIFY(MinecraftAccount::createYggdrasil("http://insecure.example.com") == nullptr);
+        auto ygg = MinecraftAccount::createYggdrasil("https://ely.by");
+        QVERIFY(ygg != nullptr);
+        QCOMPARE(ygg->accountType(), AccountType::Yggdrasil);
+        QVERIFY(ygg->isElyBy());
+        QCOMPARE(ygg->typeString(), QString("mojang"));
+
+        ygg->accountData()->minecraftProfile.id = "0123456789abcdef0123456789abcdef";
+        ygg->accountData()->minecraftProfile.name = "ElyPlayer";
+        ygg->accountData()->minecraftProfile.validity = Validity::Certain;
+        ygg->accountData()->yggdrasilToken.token = "secret_ygg_token_999999";
+        ygg->accountData()->validity_ = Validity::Certain;
+        QVERIFY(ygg->ownsMinecraft());
+
+        auto session = std::make_shared<AuthSession>();
+        session->launchMode = LaunchMode::Normal;
+        ygg->fillSession(session);
+        QCOMPARE(session->yggdrasil_url, QString("https://authserver.ely.by/api/authlib-injector"));
+        QCOMPARE(session->access_token, QString("secret_ygg_token_999999"));
+        QCOMPARE(session->user_type, QString("mojang"));
+
+        // Round-trip V3 JSON persistence
+        const QJsonObject saved = ygg->saveToJson();
+        auto reloaded = MinecraftAccount::loadFromJsonV3(saved);
+        QVERIFY(reloaded != nullptr);
+        QCOMPARE(reloaded->accountType(), AccountType::Yggdrasil);
+        QCOMPARE(reloaded->yggdrasilUrl(), QString("https://authserver.ely.by/api/authlib-injector"));
+        QCOMPARE(reloaded->profileName(), QString("ElyPlayer"));
+
+        // SHA256 verifier for authlib-injector.jar
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString fakeJar = dir.filePath("authlib-injector.jar");
+        QFile f(fakeJar);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write("spectralis-authlib-test");
+        f.close();
+        const QString expectedSha =
+            QString::fromLatin1(QCryptographicHash::hash("spectralis-authlib-test", QCryptographicHash::Sha256).toHex());
+        QVERIFY(PrepareAuthlibInjector::verifyFileSha256(fakeJar, expectedSha));
+        QVERIFY(!PrepareAuthlibInjector::verifyFileSha256(fakeJar, QString(64, '0')));
+
+        // Log anonymization for Yggdrasil / Ely.by tokens
+        QString yggLog =
+            "\"accessToken\": \"eyJhbGciOiJIUzI1NiJ9.secret\"\n"
+            "\"clientToken\": \"abcdef1234567890\"\n"
+            "--accessToken my_secret_cli_token\n"
+            "Authorization: Bearer super_secret_bearer_token_12345\n";
+        anonymizeLog(yggLog);
+        QVERIFY(!yggLog.contains("eyJhbGciOiJIUzI1NiJ9.secret"));
+        QVERIFY(!yggLog.contains("abcdef1234567890"));
+        QVERIFY(!yggLog.contains("my_secret_cli_token"));
+        QVERIFY(!yggLog.contains("super_secret_bearer_token_12345"));
     }
 };
 

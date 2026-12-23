@@ -360,3 +360,72 @@ msgstr "Выберите объём памяти для сборок и спос
 
 msgid "Folder where the launcher stores automatically downloaded Java versions. Do NOT set this to your system Java installation."
 msgstr "Папка, в которой лаунчер хранит автоматически загруженные версии Java. НЕ указывайте системную папку Java."
+
+msgid "Add &Ely.by / Server"
+msgstr "Добавить &Ely.by / Сервер"
+
+msgid "Sign in with Ely.by or a custom Yggdrasil authentication server"
+msgstr "Войти через Ely.by или сторонний Yggdrasil-сервер авторизации"
+
+msgid "Add Ely.by / Server Account..."
+msgstr "Добавить аккаунт Ely.by / Сервер..."
+
+msgid "Sign in with Ely.by / Yggdrasil"
+msgstr "Вход через Ely.by / Yggdrasil"
+
+msgid "Sign in with your Ely.by account or any HTTPS authlib-injector / Yggdrasil server. Your password is used only to obtain a session token and is never saved."
+msgstr "Войдите через аккаунт Ely.by или любой HTTPS-сервер authlib-injector / Yggdrasil. Пароль используется только для получения токена и нигде не сохраняется."
+
+msgid "Ely.by (Recommended)"
+msgstr "Ely.by (Рекомендуется)"
+
+msgid "Custom Yggdrasil Server (HTTPS)"
+msgstr "Свой Yggdrasil-сервер (HTTPS)"
+
+msgid "Server:"
+msgstr "Сервер:"
+
+msgid "Server URL:"
+msgstr "Адрес сервера:"
+
+msgid "Login:"
+msgstr "Логин:"
+
+msgid "Username or Email"
+msgstr "Никнейм или Email"
+
+msgid "Password:"
+msgstr "Пароль:"
+
+msgid "Password"
+msgstr "Пароль"
+
+msgid "2FA Code (optional):"
+msgstr "Код 2FA (если включена):"
+
+msgid "6-digit code if 2FA is enabled on Ely.by"
+msgstr "6-значный код, если на Ely.by включена 2FA"
+
+msgid "⚠ Spectralis Defender: %1 — you can still sign in if you trust this server."
+msgstr "⚠ Spectralis Defender: %1 — вы всё равно можете войти, если доверяете этому серверу."
+
+msgid "Please enter a valid HTTPS server URL."
+msgstr "Укажите корректный HTTPS-адрес сервера."
+
+msgid "Invalid authentication server URL."
+msgstr "Некорректный адрес сервера авторизации."
+
+msgid "Connecting to authentication server..."
+msgstr "Подключение к серверу авторизации..."
+
+msgid "Authentication failed."
+msgstr "Не удалось выполнить вход."
+
+msgid "Two-factor authentication (2FA) is enabled on this account. Please enter your 2FA code."
+msgstr "На аккаунте включена двухфакторная защита (2FA). Введите код 2FA."
+
+msgid "Checking authlib-injector..."
+msgstr "Проверка authlib-injector..."
+
+msgid "Downloading authlib-injector %1..."
+msgstr "Загрузка authlib-injector %1..."

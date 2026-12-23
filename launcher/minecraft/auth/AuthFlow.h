@@ -16,6 +16,7 @@ class AuthFlow : public Task {
     enum class Action { Refresh, Login, DeviceCode };
 
     explicit AuthFlow(AccountData* data, Action action = Action::Refresh);
+    explicit AuthFlow(AccountData* data, const QString& yggdrasilUsername, const QString& yggdrasilPassword);
     virtual ~AuthFlow() = default;
 
     void executeTask() override;
