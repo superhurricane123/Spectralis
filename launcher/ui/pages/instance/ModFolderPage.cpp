@@ -40,6 +40,7 @@
 #include "minecraft/mod/Resource.h"
 #include "ui/dialogs/ExportToModListDialog.h"
 #include "ui/dialogs/InstallLoaderDialog.h"
+#include "ui/dialogs/OptimizationPackDialog.h"
 #include "ui_ExternalResourcesPage.h"
 
 #include <QAbstractItemModel>
@@ -78,6 +79,11 @@ ModFolderPage::ModFolderPage(MinecraftInstance* inst, ModFolderModel* model, QWi
     m_ui->actionsToolbar->insertActionBefore(m_ui->actionAddItem, m_ui->actionDownloadItem);
 
     connect(m_ui->actionDownloadItem, &QAction::triggered, this, &ModFolderPage::downloadMods);
+
+    m_actionAddOptimization = new QAction(QIcon::fromTheme(QStringLiteral("star")), tr("Add Optimization"), this);
+    m_actionAddOptimization->setToolTip(tr("Find and install compatible performance optimization mods from Modrinth"));
+    connect(m_actionAddOptimization, &QAction::triggered, this, &ModFolderPage::addOptimizationMods);
+    m_ui->actionsToolbar->insertActionAfter(m_ui->actionDownloadItem, m_actionAddOptimization);
 
     m_ui->actionUpdateItem->setToolTip(tr("Try to check or update all selected mods (all mods if none are selected)"));
     connect(m_ui->actionUpdateItem, &QAction::triggered, this, [this] { updateMods(); });
@@ -195,6 +201,19 @@ void ModFolderPage::downloadMods()
     connect(m_downloadDialog, &QDialog::finished, this, &ModFolderPage::downloadDialogFinished);
 
     m_downloadDialog->open();
+}
+
+void ModFolderPage::addOptimizationMods()
+{
+    auto* profile = m_instance->getPackProfile();
+    if (!profile->getModLoaders().has_value() && handleNoModLoader()) {
+        return;
+    }
+
+    OptimizationPackDialog dlg(m_instance, this);
+    if (dlg.exec() == QDialog::Accepted && dlg.installedCount() > 0) {
+        m_model->update();
+    }
 }
 
 void ModFolderPage::downloadDialogFinished(int result)

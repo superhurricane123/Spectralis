@@ -151,9 +151,18 @@ NewInstanceDialog::NewInstanceDialog(const QString& initialGroup,
 #endif
     }
 
+    m_addOptimizationCheckbox = new QCheckBox(this);
+    m_addOptimizationCheckbox->setText(tr("Add optimization mods (Sodium, Lithium, FerriteCore...)"));
+    m_addOptimizationCheckbox->setToolTip(
+        tr("After creating the instance, search Modrinth for compatible performance mods and choose which to install."));
+
+    auto* checkboxRow = new QHBoxLayout();
+    checkboxRow->addWidget(m_addOptimizationCheckbox);
+    checkboxRow->addStretch(1);
+    checkboxRow->addWidget(m_copyTemplateDirCheckbox);
+
     auto* checkboxButtonsContainer = new QVBoxLayout(this);
-    checkboxButtonsContainer->addWidget(m_copyTemplateDirCheckbox);
-    checkboxButtonsContainer->setAlignment(m_copyTemplateDirCheckbox, Qt::AlignRight);
+    checkboxButtonsContainer->addLayout(checkboxRow);
 
     checkboxButtonsContainer->addWidget(m_buttons);
     m_container->addButtons(checkboxButtonsContainer);
@@ -413,6 +422,11 @@ bool NewInstanceDialog::copyTemplateDir() const
     return m_copyTemplateDirCheckbox->isChecked();
 }
 
+bool NewInstanceDialog::wantsOptimizationPack() const
+{
+    return m_addOptimizationCheckbox && m_addOptimizationCheckbox->isVisible() && m_addOptimizationCheckbox->isChecked();
+}
+
 QString NewInstanceDialog::instGroup() const
 {
     return ui->groupBox->currentText();
@@ -475,5 +489,13 @@ void NewInstanceDialog::selectedPageChanged(BasePage* previous, BasePage* select
     auto* nextPage = dynamic_cast<ModpackProviderBasePage*>(selected);
     if (nextPage) {
         nextPage->setSearchTerm(m_searchTerm);
+    }
+
+    if (m_addOptimizationCheckbox) {
+        const bool isCustom = selected && selected->id() == QStringLiteral("vanilla");
+        m_addOptimizationCheckbox->setVisible(isCustom);
+        if (!isCustom) {
+            m_addOptimizationCheckbox->setChecked(false);
+        }
     }
 }

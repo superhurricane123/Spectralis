@@ -40,6 +40,7 @@
 #include "security/SpectralisDefender.h"
 #include "translations/ExperimentalTranslator.h"
 #include "translations/POTranslator.h"
+#include "ui/dialogs/OptimizationPackDialog.h"
 #include "ui/themes/SpectralisTheme.h"
 
 class SecurityTest : public QObject {
@@ -443,6 +444,75 @@ class SecurityTest : public QObject {
         QCOMPARE(custom.ruleId, QString("custom_test"));
         QCOMPARE(custom.title, QString("Custom Boom"));
         QCOMPARE(custom.severity, QString("warning"));
+    }
+
+    void testOptimizationPackParsingAndSecurity()
+    {
+        const auto fabricCatalog = OptimizationPackDialog::catalogForLoader("fabric");
+        QVERIFY(fabricCatalog.size() >= 5);
+        QStringList fabricSlugs;
+        for (const auto& c : fabricCatalog) {
+            fabricSlugs.append(c.slug);
+        }
+        QVERIFY(fabricSlugs.contains("sodium"));
+        QVERIFY(fabricSlugs.contains("lithium"));
+        QVERIFY(fabricSlugs.contains("ferrite-core"));
+        QVERIFY(fabricSlugs.contains("entityculling"));
+        QVERIFY(fabricSlugs.contains("immediatelyfast"));
+
+        const auto forgeCatalog = OptimizationPackDialog::catalogForLoader("forge");
+        QStringList forgeSlugs;
+        for (const auto& c : forgeCatalog) {
+            forgeSlugs.append(c.slug);
+        }
+        QVERIFY(forgeSlugs.contains("embeddium"));
+        QVERIFY(forgeSlugs.contains("ferrite-core"));
+        QVERIFY(forgeSlugs.contains("entityculling"));
+
+        const QUrl url = OptimizationPackDialog::buildModrinthVersionsUrl("sodium", "1.21.1", "fabric");
+        QCOMPARE(url.scheme(), QString("https"));
+        QCOMPARE(url.host(), QString("api.modrinth.com"));
+        QCOMPARE(url.path(), QString("/v2/project/sodium/version"));
+        QVERIFY(url.query(QUrl::FullyDecoded).contains("fabric"));
+        QVERIFY(url.query(QUrl::FullyDecoded).contains("1.21.1"));
+
+        QVERIFY(OptimizationPackDialog::isSafeModFilename("sodium-fabric-0.6.13.jar"));
+        QVERIFY(!OptimizationPackDialog::isSafeModFilename("../evil.jar"));
+        QVERIFY(!OptimizationPackDialog::isSafeModFilename("sub/mod.jar"));
+        QVERIFY(!OptimizationPackDialog::isSafeModFilename("notajar.exe"));
+        QVERIFY(!OptimizationPackDialog::isSafeModFilename(".hidden.jar"));
+
+        OptimizationModCandidate base;
+        base.slug = "sodium";
+        base.name = "Sodium";
+
+        // Prefer release over beta
+        const QByteArray sampleJson =
+            "[{\"version_number\":\"0.7.0-beta.1\",\"version_type\":\"beta\","
+            "\"files\":[{\"filename\":\"sodium-beta.jar\",\"url\":\"https://cdn.modrinth.com/b.jar\","
+            "\"primary\":true,\"size\":1000,\"hashes\":{\"sha512\":\"bbb\"}}]},"
+            "{\"version_number\":\"0.6.13\",\"version_type\":\"release\","
+            "\"files\":[{\"filename\":\"sodium-0.6.13.jar\",\"url\":\"https://cdn.modrinth.com/r.jar\","
+            "\"primary\":true,\"size\":2000,\"hashes\":{\"sha512\":\"aaa\"}}]}]";
+        const auto picked = OptimizationPackDialog::parseBestVersionFromJson(base, sampleJson);
+        QVERIFY(picked.has_value());
+        QCOMPARE(picked->versionNumber, QString("0.6.13"));
+        QCOMPARE(picked->fileName, QString("sodium-0.6.13.jar"));
+        QCOMPARE(picked->sha512, QString("aaa"));
+
+        // Reject non-HTTPS download URL
+        const QByteArray insecureJson =
+            "[{\"version_number\":\"1.0\",\"version_type\":\"release\","
+            "\"files\":[{\"filename\":\"mod.jar\",\"url\":\"http://evil.example/mod.jar\","
+            "\"primary\":true,\"size\":100,\"hashes\":{\"sha512\":\"aaa\"}}]}]";
+        QVERIFY(!OptimizationPackDialog::parseBestVersionFromJson(base, insecureJson).has_value());
+
+        // Reject missing checksums
+        const QByteArray hashlessJson =
+            "[{\"version_number\":\"1.0\",\"version_type\":\"release\","
+            "\"files\":[{\"filename\":\"mod.jar\",\"url\":\"https://cdn.modrinth.com/mod.jar\","
+            "\"primary\":true,\"size\":100,\"hashes\":{}}]}]";
+        QVERIFY(!OptimizationPackDialog::parseBestVersionFromJson(base, hashlessJson).has_value());
     }
 };
 

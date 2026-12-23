@@ -555,3 +555,78 @@ msgstr "Не вдалося прочитати архів мода або кон
 
 msgid "The game exited with an error that did not match a known pattern. Check the highlighted line in the log or upload the safe anonymized log for troubleshooting."
 msgstr "Гра завершилася з невідомою помилкою. Перегляньте виділений рядок у лозі або завантажте безпечний лог без особистих токенів."
+
+msgid "Add Optimization"
+msgstr "Додати оптимізацію"
+
+msgid "Add Optimization Mods"
+msgstr "Додати моди оптимізації"
+
+msgid "Find and install compatible performance optimization mods from Modrinth"
+msgstr "Знайти та встановити сумісні моди оптимізації з Modrinth"
+
+msgid "Add optimization mods (Sodium, Lithium, FerriteCore...)"
+msgstr "Додати моди оптимізації (Sodium, Lithium, FerriteCore...)"
+
+msgid "After creating the instance, search Modrinth for compatible performance mods and choose which to install."
+msgstr "Після створення збірки підібрати на Modrinth сумісні моди оптимізації та запропонувати встановити їх."
+
+msgid "Checking Modrinth for compatible optimization mods..."
+msgstr "Пошук сумісних модів оптимізації на Modrinth..."
+
+msgid "A supported mod loader (Fabric, Quilt, Forge, or NeoForge) is required for optimization mods."
+msgstr "Для модів оптимізації потрібен завантажувач модів (Fabric, Quilt, Forge або NeoForge)."
+
+msgid "No compatible optimization mods were found for Minecraft %1 (%2)."
+msgstr "Для Minecraft %1 (%2) сумісні моди оптимізації не знайдено."
+
+msgid "Found %n compatible optimization mod(s). Select which ones to install:"
+msgstr "Знайдено сумісних модів оптимізації: %n. Позначте потрібні:"
+
+msgid "Select All"
+msgstr "Вибрати всі"
+
+msgid "Select None"
+msgstr "Зняти всі"
+
+msgid "Install Selected"
+msgstr "Встановити вибрані"
+
+msgid "Install Selected (%1)"
+msgstr "Встановити вибрані (%1)"
+
+msgid "Already installed"
+msgstr "Вже встановлено"
+
+msgid "Installing Optimization Mods"
+msgstr "Встановлення модів оптимізації"
+
+msgid "Could not create the mods directory."
+msgstr "Не вдалося створити папку mods."
+
+msgid "Modern rendering engine for huge FPS gains"
+msgstr "Сучасний рушій рендеру для значного приросту FPS"
+
+msgid "Server/tick, physics, and AI optimizations"
+msgstr "Оптимізація тіків, фізики та ШІ мобів"
+
+msgid "Significantly reduces RAM usage"
+msgstr "Помітно зменшує споживання оперативної пам'яті"
+
+msgid "Skips rendering hidden entities and block entities"
+msgstr "Не відмальовує приховані сутності та блоки"
+
+msgid "Faster HUD, text, particles, and entity rendering"
+msgstr "Прискорює рендер інтерфейсу, тексту, частинок і сутностей"
+
+msgid "High-FPS rendering optimization"
+msgstr "Оптимізація рендеру для високого FPS"
+
+msgid "High-FPS rendering optimization for Forge"
+msgstr "Оптимізація рендеру для високого FPS на Forge"
+
+msgid "Faster startup and lower memory usage"
+msgstr "Прискорює запуск гри та економить пам'ять"
+
+msgid "You need to install a compatible mod loader before installing optimization mods. Would you like to do so now?"
+msgstr "Щоб встановити моди оптимізації, спочатку потрібен завантажувач модів. Встановити його зараз?"

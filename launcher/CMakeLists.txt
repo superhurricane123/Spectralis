@@ -1049,6 +1049,8 @@ SET(LAUNCHER_SOURCES
     ui/dialogs/DefenderDialog.h
     ui/dialogs/LauncherMigrationDialog.cpp
     ui/dialogs/LauncherMigrationDialog.h
+    ui/dialogs/OptimizationPackDialog.cpp
+    ui/dialogs/OptimizationPackDialog.h
     ui/dialogs/YggdrasilLoginDialog.cpp
     ui/dialogs/YggdrasilLoginDialog.h
     ui/dialogs/ProfileSelectDialog.cpp

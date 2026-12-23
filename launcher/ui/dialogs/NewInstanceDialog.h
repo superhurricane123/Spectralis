@@ -74,6 +74,7 @@ class NewInstanceDialog : public QDialog, public BasePageProvider {
 
     QString instName() const;
     bool copyTemplateDir() const;
+    bool wantsOptimizationPack() const;
     QString instGroup() const;
     QString iconKey() const;
     QString instDir() const;
@@ -97,6 +98,7 @@ class NewInstanceDialog : public QDialog, public BasePageProvider {
     PageContainer* m_container = nullptr;
     QDialogButtonBox* m_buttons = nullptr;
     QCheckBox* m_copyTemplateDirCheckbox = nullptr;
+    QCheckBox* m_addOptimizationCheckbox = nullptr;
 
     QString m_instIconKey;
     ImportPage* m_importPage = nullptr;

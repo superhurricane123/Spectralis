@@ -103,7 +103,9 @@
 #include "ui/dialogs/ChooseOfflineNameDialog.h"
 #include "ui/dialogs/CopyInstanceDialog.h"
 #include "ui/dialogs/DefenderDialog.h"
+#include "ui/dialogs/InstallLoaderDialog.h"
 #include "ui/dialogs/LauncherMigrationDialog.h"
+#include "ui/dialogs/OptimizationPackDialog.h"
 #include "ui/dialogs/YggdrasilLoginDialog.h"
 #include "security/SpectralisDefender.h"
 #include "ui/dialogs/CreateShortcutDialog.h"
@@ -1661,9 +1663,40 @@ void MainWindow::addInstance(const QString& url, const QMap<QString, QString>& e
     APPLICATION->settings()->set("LastUsedGroupForNewInstance", newInstDlg.instGroup());
     APPLICATION->settings()->set("LastUsedInstDirForNewInstance", newInstDlg.instDir());
 
+    const bool wantsOpt = newInstDlg.wantsOptimizationPack();
     InstanceTask* creationTask = newInstDlg.extractTask();
     if (creationTask) {
+        QString createdId;
+        QMetaObject::Connection selectConn;
+        if (wantsOpt) {
+            selectConn = connect(APPLICATION->instances(), &InstanceList::instanceSelectRequest, this,
+                                 [&createdId](const QString& id) { createdId = id; });
+        }
         instanceFromInstanceTask(creationTask);
+        if (wantsOpt) {
+            disconnect(selectConn);
+            if (!createdId.isEmpty()) {
+                if (auto* mcInst = dynamic_cast<MinecraftInstance*>(APPLICATION->instances()->getInstanceById(createdId))) {
+                    auto* profile = mcInst->getPackProfile();
+                    if (profile && !profile->getModLoaders().has_value()) {
+                        const auto resp = CustomMessageBox::selectable(
+                                              this, tr("Missing Mod Loader"),
+                                              tr("You need to install a compatible mod loader before installing optimization mods. Would "
+                                                 "you like to do so now?"),
+                                              QMessageBox::Question, QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes)
+                                              ->exec();
+                        if (resp == QMessageBox::Yes) {
+                            InstallLoaderDialog loaderDlg(profile, QString(), this);
+                            loaderDlg.exec();
+                        }
+                    }
+                    if (profile && profile->getModLoaders().has_value()) {
+                        OptimizationPackDialog optDlg(mcInst, this);
+                        optDlg.exec();
+                    }
+                }
+            }
+        }
     }
 }
 

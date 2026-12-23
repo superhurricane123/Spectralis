@@ -67,6 +67,7 @@ class ModFolderPage : public ExternalResourcesPage {
     void removeItems(const QItemSelection& selection) override;
 
     void downloadMods();
+    void addOptimizationMods();
     void downloadDialogFinished(int result);
     void updateMods(bool includeDeps = false, std::vector<ModPlatform::IndexedVersionType> releaseTypes = {});
     void deleteModMetadata();
@@ -76,6 +77,7 @@ class ModFolderPage : public ExternalResourcesPage {
    protected:
     ModFolderModel* m_model;
     QPointer<ResourceDownload::ResourceDownloadDialog> m_downloadDialog;
+    QAction* m_actionAddOptimization = nullptr;
 };
 
 class CoreModFolderPage : public ModFolderPage {
