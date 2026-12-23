@@ -18,9 +18,11 @@
 
 #include "ChooseOfflineNameDialog.h"
 
+#include <QIcon>
 #include <QPushButton>
 #include <QRegularExpression>
 
+#include "minecraft/auth/MinecraftAccount.h"
 #include "ui_ChooseOfflineNameDialog.h"
 
 ChooseOfflineNameDialog::ChooseOfflineNameDialog(const QString& message, QWidget* parent)
@@ -39,6 +41,14 @@ ChooseOfflineNameDialog::ChooseOfflineNameDialog(const QString& message, QWidget
     ui->allowInvalidUsernames->setChecked(false);
     ui->allowInvalidUsernames->setEnabled(false);
     ui->allowInvalidUsernames->setVisible(false);
+
+    ui->generateNameButton->setIcon(QIcon::fromTheme(QStringLiteral("refresh")));
+    ui->generateNameButton->setCursor(Qt::PointingHandCursor);
+    connect(ui->generateNameButton, &QPushButton::clicked, this, [this]() {
+        const QString generated = MinecraftAccount::generateRandomOfflineUsername();
+        setUsername(generated);
+        ui->usernameTextBox->setFocus();
+    });
 
     connect(ui->buttonBox, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(ui->buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);

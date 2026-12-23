@@ -312,13 +312,8 @@ QVariant AccountList::data(const QModelIndex& index, int role) const
             return QVariant();
         case Qt::DecorationRole:
             if (index.column() == ProfileNameColumn) {
-                auto face = account->getFace(24, 24);
-
-                if (!face.isNull()) {
-                    return face;
-                } else {
-                    return QIcon::fromTheme("noaccount").pixmap(24, 24);
-                }
+                account->ensureSkinCached();
+                return account->getAvatarPixmap(26);
             }
 
             return QVariant();

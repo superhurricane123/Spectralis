@@ -818,8 +818,8 @@ void MainWindow::updateSidebarAccount()
 
     MinecraftAccountPtr account = APPLICATION->accounts()->defaultAccount();
     if (account && !account->profileName().isEmpty()) {
-        auto face = account->getFace(26, 26);
-        m_navAccountBtn->setIcon(face.isNull() ? QIcon::fromTheme(QStringLiteral("accounts")) : QIcon(face));
+        account->ensureSkinCached();
+        m_navAccountBtn->setIcon(QIcon(account->getAvatarPixmap(28)));
         const QString name = account->displayName();
         QString typeStr;
         if (account->accountType() == AccountType::Offline) {
@@ -1267,12 +1267,8 @@ void MainWindow::repopulateAccountsMenu()
                 action->setChecked(true);
             }
 
-            auto face = account->getFace();
-            if (!face.isNull()) {
-                action->setIcon(face);
-            } else {
-                action->setIcon(QIcon::fromTheme("noaccount"));
-            }
+            account->ensureSkinCached();
+            action->setIcon(QIcon(account->getAvatarPixmap(24)));
 
             const int highestNumberKey = 9;
             if (i < highestNumberKey) {

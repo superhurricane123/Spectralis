@@ -28,11 +28,28 @@
     </widget>
    </item>
    <item>
-    <widget class="QLineEdit" name="usernameTextBox">
-     <property name="placeholderText">
-      <string>Username</string>
+    <layout class="QHBoxLayout" name="usernameRowLayout">
+     <property name="spacing">
+      <number>8</number>
      </property>
-    </widget>
+     <item>
+      <widget class="QLineEdit" name="usernameTextBox">
+       <property name="placeholderText">
+        <string>Username</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="generateNameButton">
+       <property name="toolTip">
+        <string>Generate a random valid Minecraft username (3-16 characters)</string>
+       </property>
+       <property name="text">
+        <string>Random</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
    </item>
    <item>
     <widget class="QCheckBox" name="allowInvalidUsernames">

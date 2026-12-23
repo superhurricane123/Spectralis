@@ -19,6 +19,8 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QRegularExpression>
+#include <QSet>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QTest>
@@ -302,6 +304,18 @@ class SecurityTest : public QObject {
         QVERIFY(!yggLog.contains("abcdef1234567890"));
         QVERIFY(!yggLog.contains("my_secret_cli_token"));
         QVERIFY(!yggLog.contains("super_secret_bearer_token_12345"));
+    }
+
+    void testOfflineUsernameGenerator()
+    {
+        QSet<QString> uniqueNames;
+        for (int i = 0; i < 100; ++i) {
+            const QString generated = MinecraftAccount::generateRandomOfflineUsername();
+            QVERIFY2(MinecraftAccount::isValidOfflineUsername(generated), qPrintable(generated));
+            QVERIFY(generated.size() >= 3 && generated.size() <= 16);
+            uniqueNames.insert(generated);
+        }
+        QVERIFY(uniqueNames.size() >= 10);
     }
 };
 

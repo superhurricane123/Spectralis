@@ -39,17 +39,28 @@
 
 #include <QColor>
 #include <QCryptographicHash>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QFont>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QPainter>
+#include <QPainterPath>
+#include <QRandomGenerator>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QStringList>
+#include <QUrl>
 #include <QUuid>
 
 #include <QDebug>
 
-#include <QPainter>
-
+#include "Application.h"
+#include "FileSystem.h"
 #include "minecraft/auth/AccountData.h"
 #include "minecraft/auth/AuthFlow.h"
 #include "minecraft/auth/steps/YggdrasilStep.h"
@@ -103,6 +114,44 @@ bool MinecraftAccount::isValidOfflineUsername(const QString& username)
     return s_validOfflineUsername.match(username).hasMatch();
 }
 
+QString MinecraftAccount::generateRandomOfflineUsername()
+{
+    static const QStringList kAdjectives = {
+        QStringLiteral("Frost"),  QStringLiteral("Prism"),  QStringLiteral("Pixel"),  QStringLiteral("Shadow"),
+        QStringLiteral("Nova"),   QStringLiteral("Cobalt"), QStringLiteral("Amber"),  QStringLiteral("Solar"),
+        QStringLiteral("Lunar"),  QStringLiteral("Cyber"),  QStringLiteral("Iron"),   QStringLiteral("Emerald"),
+        QStringLiteral("Crimson"), QStringLiteral("Azure"), QStringLiteral("Swift"),  QStringLiteral("Mystic"),
+        QStringLiteral("Echo"),   QStringLiteral("Astro"),  QStringLiteral("Voxel"),  QStringLiteral("Hyper"),
+    };
+    static const QStringList kNouns = {
+        QStringLiteral("Fox"),    QStringLiteral("Wolf"),   QStringLiteral("Hawk"),   QStringLiteral("Miner"),
+        QStringLiteral("Craft"),  QStringLiteral("Knight"), QStringLiteral("Spark"),  QStringLiteral("Ghost"),
+        QStringLiteral("Blade"),  QStringLiteral("Forge"),  QStringLiteral("Drifter"), QStringLiteral("Ranger"),
+        QStringLiteral("Golem"),  QStringLiteral("Comet"),  QStringLiteral("Panda"),  QStringLiteral("Raven"),
+        QStringLiteral("Viper"),  QStringLiteral("Titan"),  QStringLiteral("Scout"),  QStringLiteral("Cube"),
+    };
+
+    auto* rng = QRandomGenerator::global();
+    for (int attempt = 0; attempt < 16; ++attempt) {
+        const QString& adj = kAdjectives.at(rng->bounded(kAdjectives.size()));
+        const QString& noun = kNouns.at(rng->bounded(kNouns.size()));
+        const int num = rng->bounded(10, 999);
+        const bool useUnderscore = (rng->bounded(3) == 0);
+        QString candidate = useUnderscore ? QStringLiteral("%1_%2%3").arg(adj, noun).arg(num)
+                                          : QStringLiteral("%1%2%3").arg(adj, noun).arg(num);
+        if (candidate.size() > 16) {
+            candidate = QStringLiteral("%1%2%3").arg(adj, noun).arg(rng->bounded(10, 99));
+        }
+        if (candidate.size() > 16) {
+            candidate = candidate.left(16);
+        }
+        if (isValidOfflineUsername(candidate)) {
+            return candidate;
+        }
+    }
+    return QStringLiteral("Player_%1").arg(rng->bounded(1000, 9999));
+}
+
 MinecraftAccountPtr MinecraftAccount::createOffline(const QString& username)
 {
     if (!isValidOfflineUsername(username)) {
@@ -148,18 +197,170 @@ AccountState MinecraftAccount::accountState() const
     return data.accountState;
 }
 
+namespace {
+QString skinCacheFilePath(const QString& profileId)
+{
+    if (profileId.isEmpty()) {
+        return {};
+    }
+    static const QRegularExpression s_safeId(QStringLiteral("^[A-Za-z0-9_-]{3,64}$"));
+    if (!s_safeId.match(profileId).hasMatch()) {
+        return {};
+    }
+    QString baseDir;
+    if (APPLICATION) {
+        baseDir = FS::PathCombine(APPLICATION->dataRoot(), QStringLiteral("skins"), QStringLiteral("cache"));
+    } else {
+        baseDir = FS::PathCombine(QDir::currentPath(), QStringLiteral("skins"), QStringLiteral("cache"));
+    }
+    return FS::PathCombine(baseDir, profileId + QStringLiteral(".png"));
+}
+
+QPixmap roundPixmap(const QPixmap& src, int width, int height)
+{
+    QPixmap out(width, height);
+    out.fill(Qt::transparent);
+    QPainter p(&out);
+    p.setRenderHint(QPainter::Antialiasing, true);
+    QPainterPath clip;
+    const qreal radius = qMax<qreal>(3.0, qMin(width, height) * 0.22);
+    clip.addRoundedRect(QRectF(0, 0, width, height), radius, radius);
+    p.setClipPath(clip);
+    p.drawPixmap(0, 0, width, height, src);
+    return out;
+}
+}  // namespace
+
 QPixmap MinecraftAccount::getFace(int width, int height) const
 {
+    QByteArray pngBytes = data.minecraftProfile.skin.data;
+    const QString cachePath = skinCacheFilePath(data.profileId());
+
+    if (!pngBytes.isEmpty()) {
+        if (!cachePath.isEmpty() && !QFileInfo::exists(cachePath)) {
+            FS::ensureFolderPathExists(QFileInfo(cachePath).absolutePath());
+            QSaveFile sf(cachePath);
+            if (sf.open(QIODevice::WriteOnly)) {
+                sf.write(pngBytes);
+                sf.commit();
+            }
+        }
+    } else if (!cachePath.isEmpty() && QFileInfo::exists(cachePath)) {
+        QFile f(cachePath);
+        if (f.open(QIODevice::ReadOnly)) {
+            pngBytes = f.readAll();
+        }
+    }
+
     QPixmap skinTexture;
-    if (!skinTexture.loadFromData(data.minecraftProfile.skin.data, "PNG")) {
+    if (pngBytes.isEmpty() || !skinTexture.loadFromData(pngBytes, "PNG")) {
         return QPixmap();
     }
-    QPixmap skin = QPixmap(8, 8);
-    skin.fill(QColorConstants::Transparent);
-    QPainter painter(&skin);
-    painter.drawPixmap(0, 0, skinTexture.copy(8, 8, 8, 8));
-    painter.drawPixmap(0, 0, skinTexture.copy(40, 8, 8, 8));
-    return skin.scaled(width, height, Qt::KeepAspectRatio);
+
+    const QPixmap baseFace = skinTexture.copy(8, 8, 8, 8).scaled(width, height, Qt::IgnoreAspectRatio, Qt::FastTransformation);
+    QPixmap composed(width, height);
+    composed.fill(Qt::transparent);
+    {
+        QPainter painter(&composed);
+        painter.setRenderHint(QPainter::SmoothPixmapTransform, false);
+        painter.drawPixmap(0, 0, baseFace);
+        if (skinTexture.width() >= 48 && skinTexture.height() >= 16) {
+            const QPixmap hatLayer =
+                skinTexture.copy(40, 8, 8, 8).scaled(width, height, Qt::IgnoreAspectRatio, Qt::FastTransformation);
+            painter.drawPixmap(0, 0, hatLayer);
+        }
+    }
+    return roundPixmap(composed, width, height);
+}
+
+QPixmap MinecraftAccount::getAvatarPixmap(int size) const
+{
+    const int s = qMax(16, size);
+    QPixmap face = getFace(s, s);
+    if (!face.isNull()) {
+        return face;
+    }
+
+    QPixmap avatar(s, s);
+    avatar.fill(Qt::transparent);
+    QPainter p(&avatar);
+    p.setRenderHint(QPainter::Antialiasing, true);
+
+    static const QList<QColor> kPalette = {
+        QColor(QStringLiteral("#2563EB")), QColor(QStringLiteral("#0D9488")), QColor(QStringLiteral("#7C3AED")),
+        QColor(QStringLiteral("#D97706")), QColor(QStringLiteral("#059669")), QColor(QStringLiteral("#DB2777")),
+    };
+    const QString name = data.profileName();
+    const uint h = qHash(name.toLower());
+    const QColor bg = (data.type == AccountType::Offline) ? QColor(QStringLiteral("#2E3440")) : kPalette.at(h % kPalette.size());
+
+    const qreal radius = qMax<qreal>(4.0, s * 0.24);
+    QPainterPath bgPath;
+    bgPath.addRoundedRect(QRectF(0.5, 0.5, s - 1.0, s - 1.0), radius, radius);
+    p.fillPath(bgPath, bg);
+    p.setPen(QPen(QColor(255, 255, 255, 36), 1.0));
+    p.drawPath(bgPath);
+
+    const QString initial = name.isEmpty() ? QStringLiteral("?") : name.left(1).toUpper();
+    QFont font = p.font();
+    font.setBold(true);
+    font.setPixelSize(qMax(10, static_cast<int>(s * 0.48)));
+    p.setFont(font);
+    p.setPen(QColor(QStringLiteral("#ECF0F1")));
+    p.drawText(QRectF(0, 0, s, s), Qt::AlignCenter, initial);
+    return avatar;
+}
+
+void MinecraftAccount::ensureSkinCached()
+{
+    if (m_skinFetchInFlight || data.type == AccountType::Offline || !data.minecraftProfile.skin.data.isEmpty()) {
+        return;
+    }
+    const QString cachePath = skinCacheFilePath(data.profileId());
+    if (!cachePath.isEmpty() && QFileInfo::exists(cachePath)) {
+        QFile f(cachePath);
+        if (f.open(QIODevice::ReadOnly)) {
+            const QByteArray bytes = f.readAll();
+            if (!bytes.isEmpty()) {
+                data.minecraftProfile.skin.data = bytes;
+                emit changed();
+                return;
+            }
+        }
+    }
+
+    const QUrl skinUrl(data.minecraftProfile.skin.url);
+    if (!skinUrl.isValid() || skinUrl.scheme().toLower() != QStringLiteral("https") || !APPLICATION || !APPLICATION->network()) {
+        return;
+    }
+
+    m_skinFetchInFlight = true;
+    QNetworkReply* reply = APPLICATION->network()->get(QNetworkRequest(skinUrl));
+    connect(reply, &QNetworkReply::finished, this, [this, reply, cachePath]() {
+        m_skinFetchInFlight = false;
+        reply->deleteLater();
+        if (reply->error() != QNetworkReply::NoError) {
+            return;
+        }
+        const QByteArray bytes = reply->readAll();
+        if (bytes.isEmpty()) {
+            return;
+        }
+        QPixmap check;
+        if (!check.loadFromData(bytes, "PNG")) {
+            return;
+        }
+        data.minecraftProfile.skin.data = bytes;
+        if (!cachePath.isEmpty()) {
+            FS::ensureFolderPathExists(QFileInfo(cachePath).absolutePath());
+            QSaveFile sf(cachePath);
+            if (sf.open(QIODevice::WriteOnly)) {
+                sf.write(bytes);
+                sf.commit();
+            }
+        }
+        emit changed();
+    });
 }
 
 shared_qobject_ptr<AuthFlow> MinecraftAccount::login(bool useDeviceCode)

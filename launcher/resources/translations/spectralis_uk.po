@@ -429,3 +429,9 @@ msgstr "Перевірка authlib-injector..."
 
 msgid "Downloading authlib-injector %1..."
 msgstr "Завантаження authlib-injector %1..."
+
+msgid "Random"
+msgstr "Випадковий"
+
+msgid "Generate a random valid Minecraft username (3-16 characters)"
+msgstr "Згенерувати випадковий валідний нікнейм Minecraft (3–16 символів)"

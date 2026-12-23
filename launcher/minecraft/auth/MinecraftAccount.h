@@ -89,6 +89,8 @@ class MinecraftAccount : public QObject, public Usable {
 
     static bool isValidOfflineUsername(const QString& username);
 
+    static QString generateRandomOfflineUsername();
+
     static MinecraftAccountPtr createOffline(const QString& username);
 
     void setOfflineUsername(const QString& username);
@@ -158,6 +160,10 @@ class MinecraftAccount : public QObject, public Usable {
 
     QPixmap getFace(int width = 64, int height = 64) const;
 
+    QPixmap getAvatarPixmap(int size = 32) const;
+
+    void ensureSkinCached();
+
     //! Returns the current state of the account
     AccountState accountState() const;
 
@@ -184,6 +190,7 @@ class MinecraftAccount : public QObject, public Usable {
 
     // current task we are executing here
     shared_qobject_ptr<AuthFlow> m_currentTask;
+    bool m_skinFetchInFlight = false;
 
    protected: /* methods */
     void incrementUses() override;
