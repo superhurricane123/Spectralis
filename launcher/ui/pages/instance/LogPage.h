@@ -35,6 +35,7 @@
 
 #pragma once
 
+#include <QDateTime>
 #include <QIdentityProxyModel>
 #include <QWidget>
 
@@ -89,6 +90,8 @@ class LogPage : public QWidget, public BasePage {
     void findPreviousActivated();
 
     void onInstanceLaunchTaskChanged(LaunchTask* proc);
+    void analyzeCrash();
+    void jumpToCrashLine();
 
    private:
     void modelStateToUI();
@@ -98,8 +101,11 @@ class LogPage : public QWidget, public BasePage {
    private:
     Ui::LogPage* ui;
     BaseInstance* m_instance;
-    LaunchTask* m_process;
+    LaunchTask* m_process = nullptr;
 
     LogFormatProxyModel* m_proxy;
     shared_qobject_ptr<LogModel> m_model;
+    QDateTime m_launchStartUtc;
+    QString m_lastMatchedLine;
+    bool m_uploadingLog = false;
 };

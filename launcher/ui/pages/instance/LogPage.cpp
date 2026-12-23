@@ -43,8 +43,10 @@
 #include <QIdentityProxyModel>
 #include <QScrollBar>
 #include <QShortcut>
+#include <QStyle>
 
 #include "launch/LaunchTask.h"
+#include "logs/CrashAnalyzer.h"
 #include "settings/Setting.h"
 
 #include "ui/GuiUtil.h"
@@ -146,6 +148,14 @@ LogPage::LogPage(BaseInstance* instance, QWidget* parent) : QWidget(parent), ui(
     }
 
     ui->text->setModel(m_proxy);
+    ui->crashCard->setVisible(false);
+    ui->crashMatchLabel->setVisible(false);
+    ui->crashTitleLabel->setObjectName(QStringLiteral("crashCardTitle"));
+    ui->crashDetailsLabel->setObjectName(QStringLiteral("crashCardAdvice"));
+    ui->crashMatchLabel->setObjectName(QStringLiteral("crashCardSnippet"));
+    connect(ui->btnCrashJump, &QPushButton::clicked, this, &LogPage::jumpToCrashLine);
+    connect(ui->btnCrashUpload, &QPushButton::clicked, this, &LogPage::on_btnPaste_clicked);
+    connect(ui->btnCrashDismiss, &QPushButton::clicked, ui->crashCard, &QWidget::hide);
 
     // set up instance and launch process recognition
     {
@@ -205,8 +215,17 @@ void LogPage::UIToModelState()
 
 void LogPage::setInstanceLaunchTaskChanged(LaunchTask* proc, bool initial)
 {
-    m_process = proc;
     if (m_process) {
+        disconnect(m_process, &Task::failed, this, &LogPage::analyzeCrash);
+        disconnect(m_process, &Task::succeeded, ui->crashCard, &QWidget::hide);
+    }
+
+    m_process = proc;
+    m_lastMatchedLine.clear();
+    ui->crashCard->setVisible(false);
+
+    if (m_process) {
+        m_launchStartUtc = QDateTime::currentDateTimeUtc();
         m_model = proc->getLogModel();
         m_proxy->setSourceModel(m_model.get());
         if (initial) {
@@ -214,9 +233,56 @@ void LogPage::setInstanceLaunchTaskChanged(LaunchTask* proc, bool initial)
         } else {
             UIToModelState();
         }
+        connect(m_process, &Task::failed, this, &LogPage::analyzeCrash);
+        connect(m_process, &Task::succeeded, ui->crashCard, &QWidget::hide);
+        if (initial && m_process->isFinished() && m_process->getState() == Task::State::Failed) {
+            analyzeCrash();
+        }
     } else {
         m_proxy->setSourceModel(nullptr);
         m_model.reset();
+    }
+}
+
+void LogPage::analyzeCrash()
+{
+    if (!m_model && !m_instance) {
+        return;
+    }
+    const QString logText = m_model ? m_model->toPlainText() : QString();
+    const QString gameRoot = m_instance ? m_instance->gameRoot() : QString();
+    const QString customRulesPath = QStringLiteral("crash_rules.json");
+
+    const CrashDiagnosis diag = CrashAnalyzer::analyzeInstanceCrash(logText, gameRoot, m_launchStartUtc, customRulesPath);
+    if (!diag.detected) {
+        ui->crashCard->setVisible(false);
+        return;
+    }
+
+    m_lastMatchedLine = diag.matchedLine;
+    ui->crashCard->setProperty("severity", diag.severity);
+    ui->crashCard->style()->unpolish(ui->crashCard);
+    ui->crashCard->style()->polish(ui->crashCard);
+    ui->crashTitleLabel->setText(diag.title);
+    ui->crashDetailsLabel->setText(diag.advice);
+    if (!diag.matchedLine.isEmpty()) {
+        ui->crashMatchLabel->setText(diag.matchedLine);
+        ui->crashMatchLabel->setVisible(true);
+    } else {
+        ui->crashMatchLabel->clear();
+        ui->crashMatchLabel->setVisible(false);
+    }
+    ui->crashCard->setVisible(true);
+}
+
+void LogPage::jumpToCrashLine()
+{
+    if (!m_lastMatchedLine.isEmpty()) {
+        const QString needle = m_lastMatchedLine.left(64).trimmed();
+        ui->searchBar->setText(needle);
+        ui->text->findNext(needle, true);
+    } else {
+        ui->text->scrollToBottom();
     }
 }
 
@@ -237,9 +303,13 @@ bool LogPage::shouldDisplay() const
 
 void LogPage::on_btnPaste_clicked()
 {
-    if (!m_model) {
+    if (!m_model || m_uploadingLog) {
         return;
     }
+
+    m_uploadingLog = true;
+    ui->btnPaste->setEnabled(false);
+    ui->btnCrashUpload->setEnabled(false);
 
     // FIXME: turn this into a proper task and move the upload logic out of GuiUtil!
     m_model->append(MessageLevel::Launcher,
@@ -252,6 +322,10 @@ void LogPage::on_btnPaste_clicked()
     } else {
         m_model->append(MessageLevel::Launcher, QString("Log uploaded to: %1").arg(url->value()));
     }
+
+    m_uploadingLog = false;
+    ui->btnPaste->setEnabled(true);
+    ui->btnCrashUpload->setEnabled(true);
 }
 
 void LogPage::on_btnCopy_clicked()
@@ -327,4 +401,7 @@ void LogPage::findActivated()
 void LogPage::retranslate()
 {
     ui->retranslateUi(this);
+    if (ui->crashCard->isVisible()) {
+        analyzeCrash();
+    }
 }

@@ -492,3 +492,66 @@ msgstr "Зображення (*.png *.jpg *.jpeg *.webp *.bmp)"
 
 msgid "Could not load the selected image file."
 msgstr "Не вдалося завантажити вибране зображення."
+
+msgid "Show in Log"
+msgstr "Показати в лозі"
+
+msgid "Upload Safe Log"
+msgstr "Завантажити безпечний лог"
+
+msgid "Dismiss"
+msgstr "Сховати"
+
+msgid "Minecraft Crashed Unexpectedly"
+msgstr "Minecraft несподівано вилетів"
+
+msgid "No crash details were captured. Try uploading the log to inspect the error."
+msgstr "Подробиці вильоту не записалися. Спробуйте завантажити лог, щоб переглянути помилку."
+
+msgid "Incompatible Java Version (Requires Java %1)"
+msgstr "Несумісна версія Java (потрібна Java %1)"
+
+msgid "This Minecraft version or one of its mods needs Java %1. Open Edit Instance -> Settings -> Java and select a Java %1 runtime."
+msgstr "Цій версії Minecraft або одному з модів потрібна Java %1. Відкрийте «Редагувати → Налаштування → Java» та виберіть Java %1."
+
+msgid "Incompatible Java Version"
+msgstr "Несумісна версія Java"
+
+msgid "The selected Java version is incompatible with this instance. Open Edit Instance -> Settings -> Java and pick the matching Java version."
+msgstr "Вибрана версія Java не підходить для цієї збірки. Відкрийте «Редагувати → Налаштування → Java» та виберіть потрібну версію."
+
+msgid "Not Enough Memory (Out of RAM)"
+msgstr "Не вистачає оперативної пам'яті (RAM)"
+
+msgid "Minecraft ran out of allocated memory. Increase Maximum Memory Allocation in Edit Instance -> Settings -> Java (for example 4096-6144 MB for modpacks) and close heavy background apps."
+msgstr "Minecraft не вистачило виділеної пам'яті. Збільште максимум пам'яті в «Редагувати → Налаштування → Java» (наприклад, 4096–6144 МБ для збірок з модами) та закрийте зайві програми."
+
+msgid "Missing Mod Dependency: %1"
+msgstr "Бракує залежності мода: %1"
+
+msgid "Missing Mod Dependency"
+msgstr "Бракує залежності мода"
+
+msgid "A required library or dependency mod is missing. Open Edit Instance -> Mods -> Download Mods and install the missing dependency for your Minecraft version and mod loader."
+msgstr "Не встановлено потрібний мод-бібліотеку (залежність). Відкрийте «Редагувати → Моди → Завантажити моди» та встановіть потрібну залежність під вашу версію і завантажувач."
+
+msgid "Mod Conflict or Duplicate Mod"
+msgstr "Конфлікт модів або дублікат мода"
+
+msgid "Two or more mods conflict or the same mod is installed twice. Open Edit Instance -> Mods, remove duplicate files, or disable recently added mods one by one to find the culprit."
+msgstr "Моди конфліктують між собою або один мод встановлено двічі. Відкрийте «Редагувати → Моди», видаліть дублікати або вимикайте нещодавно додані моди по одному."
+
+msgid "Graphics Driver or OpenGL Error"
+msgstr "Помилка відеодрайвера або OpenGL"
+
+msgid "Your graphics driver reported an OpenGL or display error. Update your GPU drivers (NVIDIA, AMD, or Intel), make sure Minecraft uses the dedicated GPU, or disable incompatible shader packs."
+msgstr "Відеодрайвер повідомив про помилку OpenGL. Оновіть драйвер відеокарти (NVIDIA, AMD або Intel), переконайтеся, що гра запущена на дискретній відеокарті, або вимкніть шейдери."
+
+msgid "Corrupted Mod or Config File"
+msgstr "Пошкоджений мод або файл налаштувань"
+
+msgid "A mod archive or config file could not be read. Re-download the corrupted mod file or delete the broken config file shown in the log."
+msgstr "Не вдалося прочитати архів мода або конфіг. Завантажте пошкоджений мод заново або видаліть зламаний файл конфігурації, вказаний у лозі."
+
+msgid "The game exited with an error that did not match a known pattern. Check the highlighted line in the log or upload the safe anonymized log for troubleshooting."
+msgstr "Гра завершилася з невідомою помилкою. Перегляньте виділений рядок у лозі або завантажте безпечний лог без особистих токенів."

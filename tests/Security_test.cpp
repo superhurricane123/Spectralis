@@ -31,6 +31,7 @@
 #include "DesktopServices.h"
 #include "import/ExternalLauncherScanner.h"
 #include "logs/AnonymizeLog.h"
+#include "logs/CrashAnalyzer.h"
 #include "minecraft/auth/AccountList.h"
 #include "minecraft/auth/AuthSession.h"
 #include "minecraft/auth/MinecraftAccount.h"
@@ -387,6 +388,61 @@ class SecurityTest : public QObject {
         QVERIFY(!BaseInstance::isSafeCoverFilename("C:/cover.png"));
         QVERIFY(!BaseInstance::isSafeCoverFilename(".hidden.png"));
         QVERIFY(!BaseInstance::isSafeCoverFilename("bad..name.png"));
+    }
+
+    void testCrashAnalyzer()
+    {
+        // 1. Out of memory
+        const auto oom = CrashAnalyzer::analyzeText("java.lang.OutOfMemoryError: Java heap space");
+        QVERIFY(oom.detected);
+        QCOMPARE(oom.ruleId, QString("out_of_memory"));
+
+        // 2. Java version mismatch
+        const auto javaErr = CrashAnalyzer::analyzeText(
+            "java.lang.UnsupportedClassVersionError: net/minecraft/client/main/Main has been compiled by a more recent version of the Java "
+            "Runtime (class file version 65.0)");
+        QVERIFY(javaErr.detected);
+        QCOMPARE(javaErr.ruleId, QString("java_version"));
+        QVERIFY(javaErr.title.contains("21"));
+        QCOMPARE(CrashAnalyzer::javaMajorFromClassFileVersion(61), 17);
+        QCOMPARE(CrashAnalyzer::javaMajorFromClassFileVersion(65), 21);
+
+        // 3. Missing mod dependency (Fabric message + known library class)
+        const auto dep1 = CrashAnalyzer::analyzeText("Could not find required mod: fabric-api");
+        QCOMPARE(dep1.ruleId, QString("missing_dependency"));
+        QVERIFY(dep1.title.contains("fabric-api"));
+
+        const auto dep2 = CrashAnalyzer::analyzeText("java.lang.NoClassDefFoundError: software/bernie/geckolib/animatable/GeoItem");
+        QCOMPARE(dep2.ruleId, QString("missing_dependency"));
+        QVERIFY(dep2.title.contains("GeckoLib"));
+
+        // 4. Mod conflict / duplicate mod
+        const auto conflict = CrashAnalyzer::analyzeText("Incompatible mod set! Found duplicate mod 'sodium'");
+        QCOMPARE(conflict.ruleId, QString("mod_conflict"));
+
+        // 5. OpenGL / GPU driver
+        const auto glErr = CrashAnalyzer::analyzeText("GLFW error 65542: WGL: The driver does not appear to support OpenGL");
+        QCOMPARE(glErr.ruleId, QString("opengl_driver"));
+
+        // 6. Anonymization of sensitive token on matched line
+        const auto redacted =
+            CrashAnalyzer::analyzeText("java.lang.OutOfMemoryError: --accessToken super_secret_token_999");
+        QVERIFY(!redacted.matchedLine.contains("super_secret_token_999"));
+
+        // 7. Custom JSON rules
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString rulesPath = dir.filePath("rules.json");
+        QFile rf(rulesPath);
+        QVERIFY(rf.open(QIODevice::WriteOnly));
+        rf.write(R"([{"id":"custom_test","pattern":"MY_CUSTOM_ERROR","title":"Custom Boom","advice":"Fix it","severity":"warning"}])");
+        rf.close();
+        const auto rules = CrashAnalyzer::loadCustomRules(rulesPath);
+        QCOMPARE(rules.size(), 1);
+        const auto custom = CrashAnalyzer::analyzeText("FATAL: MY_CUSTOM_ERROR happened", QString(), rules);
+        QCOMPARE(custom.ruleId, QString("custom_test"));
+        QCOMPARE(custom.title, QString("Custom Boom"));
+        QCOMPARE(custom.severity, QString("warning"));
     }
 };
 

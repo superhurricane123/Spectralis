@@ -548,3 +548,44 @@ QToolButton#viewModeBtn:checked {
     color: #0B8C40;
     font-weight: 600;
 }
+
+/* Smart Crash Analyzer diagnosis card */
+QFrame#crashCard {
+    background-color: #FEE2E2;
+    border: 1px solid #EF4444;
+    border-radius: 10px;
+}
+
+QFrame#crashCard[severity="warning"] {
+    background-color: #FEF3C7;
+    border: 1px solid #F59E0B;
+}
+
+QLabel#crashCardTitle {
+    color: #991B1B;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+QFrame#crashCard[severity="warning"] QLabel#crashCardTitle {
+    color: #92400E;
+}
+
+QLabel#crashCardAdvice {
+    color: #1F2937;
+    font-size: 12px;
+}
+
+QLabel#crashCardSnippet {
+    background-color: rgba(255, 255, 255, 0.72);
+    color: #374151;
+    border: 1px solid #FCA5A5;
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-family: monospace;
+    font-size: 11px;
+}
+
+QFrame#crashCard[severity="warning"] QLabel#crashCardSnippet {
+    border-color: #FCD34D;
+}

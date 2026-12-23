@@ -816,6 +816,8 @@ SET(LAUNCHER_SOURCES
     # log utils
     logs/AnonymizeLog.cpp
     logs/AnonymizeLog.h
+    logs/CrashAnalyzer.cpp
+    logs/CrashAnalyzer.h
 
     # GUI - windows
     ui/MainWindow.h
