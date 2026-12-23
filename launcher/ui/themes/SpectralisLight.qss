@@ -3,7 +3,7 @@
 QWidget {
     color: #16181C;
     selection-background-color: #12B857;
-    selection-color: #FFFFFF;
+    selection-color: /*accent-text*/ #FFFFFF;
 }
 
 QMainWindow,
@@ -80,7 +80,7 @@ QPushButton:default,
 QPushButton[accent="true"],
 QToolButton[accent="true"] {
     background-color: #12B857;
-    color: #FFFFFF;
+    color: /*accent-text*/ #FFFFFF;
     border: 1px solid #12B857;
     font-weight: 700;
 }
@@ -90,7 +90,7 @@ QPushButton[accent="true"]:hover,
 QToolButton[accent="true"]:hover {
     background-color: #0EA34C;
     border-color: #0EA34C;
-    color: #FFFFFF;
+    color: /*accent-text*/ #FFFFFF;
 }
 
 QPushButton:default:pressed,
@@ -98,7 +98,7 @@ QPushButton[accent="true"]:pressed,
 QToolButton[accent="true"]:pressed {
     background-color: #0B8C40;
     border-color: #0B8C40;
-    color: #FFFFFF;
+    color: /*accent-text*/ #FFFFFF;
 }
 
 QPushButton[danger="true"] {

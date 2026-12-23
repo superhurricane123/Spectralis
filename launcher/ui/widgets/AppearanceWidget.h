@@ -47,6 +47,9 @@ class AppearanceWidget : public QWidget {
     void applyIconTheme(int index);
     void applyWidgetTheme(int index);
     void applyCatTheme(int index);
+    void loadAccentColor();
+    void applyAccentColor(const QString& hex, bool updateLineEdit = true);
+    void updateAccentPresetStyles(const QString& activeHex);
     void loadThemeSettings();
 
     void updateConsolePreview();

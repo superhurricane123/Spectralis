@@ -38,9 +38,11 @@
 #include "ui_AppearanceWidget.h"
 
 #include <DesktopServices.h>
+#include <QColorDialog>
 #include <QGraphicsOpacityEffect>
 #include "BuildConfig.h"
 #include "ui/themes/ITheme.h"
+#include "ui/themes/SpectralisTheme.h"
 #include "ui/themes/ThemeManager.h"
 
 #include <Application.h>
@@ -88,6 +90,39 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
     connect(m_ui->catPackFolder, &QPushButton::clicked, this,
             [] { DesktopServices::openPath(APPLICATION->themeManager()->getCatPacksFolder().path()); });
     connect(m_ui->reloadThemesButton, &QPushButton::pressed, this, &AppearanceWidget::loadThemeSettings);
+
+    connect(m_ui->accentPresetGreen, &QPushButton::clicked, this, [this] { applyAccentColor(QStringLiteral("#1BD96A")); });
+    connect(m_ui->accentPresetPurple, &QPushButton::clicked, this, [this] { applyAccentColor(QStringLiteral("#8B5CF6")); });
+    connect(m_ui->accentPresetCyan, &QPushButton::clicked, this, [this] { applyAccentColor(QStringLiteral("#06B6D4")); });
+    connect(m_ui->accentPresetAmber, &QPushButton::clicked, this, [this] { applyAccentColor(QStringLiteral("#F59E0B")); });
+
+    connect(m_ui->accentHexEdit, &QLineEdit::textEdited, this, [this](const QString& text) {
+        const QString normalized = SpectralisTheme::normalizeAccentHex(text);
+        if (!normalized.isEmpty()) {
+            m_ui->accentHexEdit->setStyleSheet(QString());
+            applyAccentColor(normalized, false);
+        } else if (text.trimmed().isEmpty()) {
+            m_ui->accentHexEdit->setStyleSheet(QString());
+        } else {
+            m_ui->accentHexEdit->setStyleSheet(QStringLiteral("border: 1px solid #EF4444;"));
+        }
+    });
+    connect(m_ui->accentHexEdit, &QLineEdit::editingFinished, this, [this] {
+        m_ui->accentHexEdit->setStyleSheet(QString());
+        const QString normalized = SpectralisTheme::normalizeAccentHex(m_ui->accentHexEdit->text());
+        if (!normalized.isEmpty()) {
+            applyAccentColor(normalized, true);
+        } else {
+            loadAccentColor();
+        }
+    });
+    connect(m_ui->accentPickButton, &QPushButton::clicked, this, [this] {
+        const QColor chosen = QColorDialog::getColor(SpectralisTheme::resolveAccentColor(), this, tr("Choose Accent Color"));
+        if (chosen.isValid()) {
+            applyAccentColor(chosen.name(QColor::HexRgb).toUpper(), true);
+        }
+    });
+    connect(m_ui->accentResetButton, &QPushButton::clicked, this, [this] { applyAccentColor(SpectralisTheme::defaultAccentHex(), true); });
 }
 
 AppearanceWidget::~AppearanceWidget()
@@ -174,6 +209,69 @@ void AppearanceWidget::applyCatTheme(int index)
     updateCatPreview();
 }
 
+void AppearanceWidget::loadAccentColor()
+{
+    const QString activeHex = SpectralisTheme::resolveAccentColor().name(QColor::HexRgb).toUpper();
+    m_ui->accentHexEdit->blockSignals(true);
+    m_ui->accentHexEdit->setText(activeHex);
+    m_ui->accentHexEdit->setStyleSheet(QString());
+    m_ui->accentHexEdit->blockSignals(false);
+    updateAccentPresetStyles(activeHex);
+}
+
+void AppearanceWidget::applyAccentColor(const QString& hex, bool updateLineEdit)
+{
+    const QString normalized = SpectralisTheme::normalizeAccentHex(hex);
+    if (normalized.isEmpty()) {
+        return;
+    }
+
+    auto* settings = APPLICATION->settings();
+    const QString previous = SpectralisTheme::normalizeAccentHex(settings->get(QStringLiteral("AccentColor")).toString());
+    if (previous != normalized) {
+        settings->set(QStringLiteral("AccentColor"), normalized);
+        APPLICATION->themeManager()->applyCurrentlySelectedTheme();
+        updateConsolePreview();
+    }
+
+    if (updateLineEdit) {
+        m_ui->accentHexEdit->blockSignals(true);
+        m_ui->accentHexEdit->setText(normalized);
+        m_ui->accentHexEdit->setStyleSheet(QString());
+        m_ui->accentHexEdit->blockSignals(false);
+    }
+    updateAccentPresetStyles(normalized);
+}
+
+void AppearanceWidget::updateAccentPresetStyles(const QString& activeHex)
+{
+    struct PresetInfo {
+        QPushButton* button;
+        const char* hex;
+    };
+    const PresetInfo presets[] = {
+        { m_ui->accentPresetGreen, "#1BD96A" },
+        { m_ui->accentPresetPurple, "#8B5CF6" },
+        { m_ui->accentPresetCyan, "#06B6D4" },
+        { m_ui->accentPresetAmber, "#F59E0B" },
+    };
+
+    const bool isLight = palette().color(QPalette::Window).lightness() > 128;
+    const QString activeBorder = isLight ? QStringLiteral("#16181C") : QStringLiteral("#FFFFFF");
+    const QString idleBorder = isLight ? QStringLiteral("#94A3B8") : QStringLiteral("#333740");
+
+    for (const auto& preset : presets) {
+        const QString hex = QString::fromLatin1(preset.hex);
+        const bool isActive = (activeHex.compare(hex, Qt::CaseInsensitive) == 0);
+        preset.button->setChecked(isActive);
+        preset.button->setStyleSheet(QStringLiteral("QPushButton { background-color: %1; border: %2px solid %3; "
+                                                    "border-radius: 13px; padding: 0px; min-height: 0px; }"
+                                                    "QPushButton:hover { border: 2px solid %4; }")
+                                         .arg(hex, isActive ? QStringLiteral("2") : QStringLiteral("1"),
+                                              isActive ? activeBorder : idleBorder, activeBorder));
+    }
+}
+
 void AppearanceWidget::loadThemeSettings()
 {
     APPLICATION->themeManager()->refresh();
@@ -232,6 +330,8 @@ void AppearanceWidget::loadThemeSettings()
     m_ui->iconsComboBox->blockSignals(false);
     m_ui->widgetStyleComboBox->blockSignals(false);
     m_ui->catPackComboBox->blockSignals(false);
+
+    loadAccentColor();
 }
 
 void AppearanceWidget::updateConsolePreview()

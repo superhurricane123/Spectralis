@@ -38,6 +38,7 @@
 #include "security/SpectralisDefender.h"
 #include "translations/ExperimentalTranslator.h"
 #include "translations/POTranslator.h"
+#include "ui/themes/SpectralisTheme.h"
 
 class SecurityTest : public QObject {
     Q_OBJECT
@@ -316,6 +317,58 @@ class SecurityTest : public QObject {
             uniqueNames.insert(generated);
         }
         QVERIFY(uniqueNames.size() >= 10);
+    }
+
+    void testAccentColorAndOledTheme()
+    {
+        // HEX normalization and validation
+        QCOMPARE(SpectralisTheme::normalizeAccentHex("#1bd96a"), QString("#1BD96A"));
+        QCOMPARE(SpectralisTheme::normalizeAccentHex("8b5cf6"), QString("#8B5CF6"));
+        QCOMPARE(SpectralisTheme::normalizeAccentHex("  #06B6D4  "), QString("#06B6D4"));
+        QVERIFY(SpectralisTheme::normalizeAccentHex("").isEmpty());
+        QVERIFY(SpectralisTheme::normalizeAccentHex("#12345").isEmpty());
+        QVERIFY(SpectralisTheme::normalizeAccentHex("#GGGGGG").isEmpty());
+        QVERIFY(SpectralisTheme::normalizeAccentHex("red").isEmpty());
+        QVERIFY(SpectralisTheme::normalizeAccentHex("../evil").isEmpty());
+
+        // WCAG contrast text color calculation
+        QCOMPARE(SpectralisTheme::contrastTextColor(QColor("#1BD96A")), QColor("#0D1116"));
+        QCOMPARE(SpectralisTheme::contrastTextColor(QColor("#06B6D4")), QColor("#0D1116"));
+        QCOMPARE(SpectralisTheme::contrastTextColor(QColor("#F59E0B")), QColor("#0D1116"));
+        QCOMPARE(SpectralisTheme::contrastTextColor(QColor("#8B5CF6")), QColor("#FFFFFF"));
+        QCOMPARE(SpectralisTheme::contrastTextColor(QColor("#1D4ED8")), QColor("#FFFFFF"));
+        QCOMPARE(SpectralisTheme::contrastTextColor(QColor("#000000")), QColor("#FFFFFF"));
+
+        // Dark QSS accent substitution
+        const QString darkSample =
+            "QPushButton { background-color: #1BD96A; color: #0D1116; }\n"
+            "QPushButton:hover { background-color: #16C45E; }\n"
+            "QPushButton:pressed { background-color: #12A850; }\n";
+        const QString darkPurple = SpectralisTheme::applyAccentToStyleSheet(darkSample, QColor("#8B5CF6"), false, false);
+        QVERIFY(darkPurple.contains("#8b5cf6", Qt::CaseInsensitive));
+        QVERIFY(darkPurple.contains("#ffffff", Qt::CaseInsensitive));
+        QVERIFY(!darkPurple.contains("#1BD96A", Qt::CaseInsensitive));
+        QVERIFY(!darkPurple.contains("#16C45E", Qt::CaseInsensitive));
+        QVERIFY(!darkPurple.contains("#12A850", Qt::CaseInsensitive));
+
+        // Light QSS accent substitution preserves pure white backgrounds
+        const QString lightSample =
+            "QWidget { background-color: #FFFFFF; selection-background-color: #12B857; selection-color: /*accent-text*/ #FFFFFF; }\n"
+            "QPushButton:default { background-color: #12B857; color: /*accent-text*/ #FFFFFF; }\n";
+        const QString lightAmber = SpectralisTheme::applyAccentToStyleSheet(lightSample, QColor("#F59E0B"), true, false);
+        QVERIFY(lightAmber.contains("background-color: #FFFFFF;", Qt::CaseInsensitive));
+        QVERIFY(lightAmber.contains("#0d1116", Qt::CaseInsensitive));
+        QVERIFY(!lightAmber.contains("#12B857", Qt::CaseInsensitive));
+
+        // OLED pure-black surface conversion
+        const QString oledSample =
+            "QMainWindow { background-color: #16181C; }\n"
+            "QPushButton { background-color: #26292F; }\n";
+        const QString oledResult = SpectralisTheme::applyOledSurfacesToStyleSheet(oledSample);
+        QVERIFY(oledResult.contains("#000000", Qt::CaseInsensitive));
+        QVERIFY(oledResult.contains("#121419", Qt::CaseInsensitive));
+        QVERIFY(!oledResult.contains("#16181C", Qt::CaseInsensitive));
+        QVERIFY(!oledResult.contains("#26292F", Qt::CaseInsensitive));
     }
 };
 

@@ -435,3 +435,33 @@ msgstr "Случайный"
 
 msgid "Generate a random valid Minecraft username (3-16 characters)"
 msgstr "Сгенерировать случайный валидный никнейм Minecraft (3–16 символов)"
+
+msgid "Spectralis OLED"
+msgstr "Spectralis OLED"
+
+msgid "Pure black OLED theme with crisp dark cards and borders"
+msgstr "Чисто чёрная OLED-тема с тёмными карточками и чёткими рамками"
+
+msgid "Accent Color:"
+msgstr "Акцентный цвет:"
+
+msgid "Pick..."
+msgstr "Выбрать..."
+
+msgid "Reset"
+msgstr "Сброс"
+
+msgid "Choose Accent Color"
+msgstr "Выберите акцентный цвет"
+
+msgid "Modrinth Green (#1BD96A)"
+msgstr "Зелёный Modrinth (#1BD96A)"
+
+msgid "Spectralis Purple (#8B5CF6)"
+msgstr "Фиолетовый Spectralis (#8B5CF6)"
+
+msgid "Cyan (#06B6D4)"
+msgstr "Бирюзовый (#06B6D4)"
+
+msgid "Amber (#F59E0B)"
+msgstr "Янтарный (#F59E0B)"

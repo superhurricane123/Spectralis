@@ -30,4 +30,24 @@ class SpectralisTheme : public FusionTheme {
     QColor fadeColor() override;
     LogColors logColorScheme() override;
     void apply(bool initial) override;
+
+    static QString defaultAccentHex();
+    static QString normalizeAccentHex(const QString& input);
+    static QColor resolveAccentColor();
+    static QColor contrastTextColor(const QColor& bg);
+    static QColor blendColors(const QColor& base, const QColor& overlay, double ratio);
+    static QString applyAccentToStyleSheet(QString qss, const QColor& accent, bool isLight, bool isOled = false);
+    static QString applyOledSurfacesToStyleSheet(QString qss);
+};
+
+class SpectralisOledTheme : public SpectralisTheme {
+   public:
+    ~SpectralisOledTheme() override = default;
+
+    QString id() override;
+    QString name() override;
+    QString tooltip() override;
+    QString appStyleSheet() override;
+    QPalette colorScheme() override;
+    QColor fadeColor() override;
 };

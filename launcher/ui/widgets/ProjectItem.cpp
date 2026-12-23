@@ -8,6 +8,7 @@
 #include <QPainterPath>
 
 #include "Common.h"
+#include "ui/themes/SpectralisTheme.h"
 
 ProjectItemDelegate::ProjectItemDelegate(QWidget* parent) : QStyledItemDelegate(parent) {}
 
@@ -41,22 +42,24 @@ void ProjectItemDelegate::paint(QPainter* painter, const QStyleOptionViewItem& o
     // Card outer bounds with vertical spacing between items
     const QRect cardRect = opt.rect.adjusted(4, 3, -4, -3);
     const bool isLight = opt.palette.color(QPalette::Window).lightness() > 128;
+    const bool isOled = !isLight && opt.palette.color(QPalette::Window).lightness() <= 6;
+    const QColor paletteHighlight = opt.palette.color(QPalette::Highlight);
+    const QColor accent = paletteHighlight.isValid() ? paletteHighlight : SpectralisTheme::resolveAccentColor();
 
-    QColor bgColor = isLight ? QColor(0xFF, 0xFF, 0xFF) : QColor(0x1E, 0x21, 0x27);
-    QColor borderColor = isLight ? QColor(0xD5, 0xDB, 0xE4) : QColor(0x2D, 0x31, 0x3A);
+    QColor bgColor = isLight ? QColor(0xFF, 0xFF, 0xFF) : (isOled ? QColor(0x0D, 0x0F, 0x13) : QColor(0x1E, 0x21, 0x27));
+    QColor borderColor = isLight ? QColor(0xD5, 0xDB, 0xE4) : (isOled ? QColor(0x22, 0x26, 0x30) : QColor(0x2D, 0x31, 0x3A));
     qreal borderWidth = 1.0;
 
     if (isSelected) {
-        bgColor = isLight ? (isHovered ? QColor(0xDC, 0xFC, 0xE7) : QColor(0xEC, 0xFD, 0xF5))
-                          : (isHovered ? QColor(0x24, 0x33, 0x2C) : QColor(0x1F, 0x2C, 0x26));
-        borderColor = isLight ? QColor(0x12, 0xB8, 0x57) : QColor(0x1B, 0xD9, 0x6A);
+        bgColor = SpectralisTheme::blendColors(bgColor, accent, isHovered ? (isLight ? 0.16 : 0.22) : (isLight ? 0.10 : 0.15));
+        borderColor = accent;
         borderWidth = 1.5;
     } else if (isChecked) {
-        bgColor = isLight ? QColor(0xEC, 0xFD, 0xF5) : QColor(0x20, 0x29, 0x25);
-        borderColor = isLight ? QColor(0x12, 0xB8, 0x57) : QColor(0x1B, 0xD9, 0x6A);
+        bgColor = SpectralisTheme::blendColors(bgColor, accent, isLight ? 0.10 : 0.14);
+        borderColor = accent;
     } else if (isHovered) {
-        bgColor = isLight ? QColor(0xF8, 0xFA, 0xFC) : QColor(0x26, 0x2A, 0x32);
-        borderColor = isLight ? QColor(0x94, 0xA3, 0xB8) : QColor(0x41, 0x47, 0x54);
+        bgColor = isLight ? QColor(0xF8, 0xFA, 0xFC) : (isOled ? QColor(0x16, 0x19, 0x20) : QColor(0x26, 0x2A, 0x32));
+        borderColor = isLight ? QColor(0x94, 0xA3, 0xB8) : (isOled ? QColor(0x34, 0x3A, 0x48) : QColor(0x41, 0x47, 0x54));
     }
 
     QPainterPath cardPath;
@@ -83,7 +86,7 @@ void ProjectItemDelegate::paint(QPainter* painter, const QStyleOptionViewItem& o
 
     QPainterPath iconBg;
     iconBg.addRoundedRect(QRectF(iconRect).adjusted(-1, -1, 1, 1), 9.0, 9.0);
-    painter->fillPath(iconBg, isLight ? QColor(0xEA, 0xEE, 0xF3) : QColor(0x15, 0x17, 0x1B));
+    painter->fillPath(iconBg, isLight ? QColor(0xEA, 0xEE, 0xF3) : (isOled ? QColor(0x05, 0x06, 0x08) : QColor(0x15, 0x17, 0x1B)));
 
     if (!opt.icon.isNull() && iconSize > 0) {
         painter->save();
@@ -129,11 +132,11 @@ void ProjectItemDelegate::paint(QPainter* painter, const QStyleOptionViewItem& o
         const QRect badgeRect(contentRect.right() - badgeW, titleRect.center().y() - badgeH / 2, badgeW, badgeH);
         QPainterPath badgePath;
         badgePath.addRoundedRect(QRectF(badgeRect), 6.0, 6.0);
-        painter->fillPath(badgePath, QColor(0x1A, 0x36, 0x28));
-        painter->setPen(QPen(QColor(0x1B, 0xD9, 0x6A), 1.0));
+        painter->fillPath(badgePath, SpectralisTheme::blendColors(bgColor, accent, 0.18));
+        painter->setPen(QPen(accent, 1.0));
         painter->drawPath(badgePath);
         painter->setFont(badgeFont);
-        painter->setPen(QColor(0x1B, 0xD9, 0x6A));
+        painter->setPen(isLight ? accent.darker(125) : accent);
         painter->drawText(badgeRect, Qt::AlignCenter, badgeText);
     }
 

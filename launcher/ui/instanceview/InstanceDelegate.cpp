@@ -43,6 +43,8 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <tuple>
+
+#include "ui/themes/SpectralisTheme.h"
 #include <QTextEdit>
 
 #include "BaseInstance.h"
@@ -131,20 +133,23 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
 
     const QRectF cardRect = QRectF(opt.rect).adjusted(1.5, 1.5, -1.5, -1.5);
     const bool isLight = opt.palette.color(QPalette::Window).lightness() > 128;
+    const bool isOled = !isLight && opt.palette.color(QPalette::Window).lightness() <= 6;
+    const QColor paletteHighlight = opt.palette.color(QPalette::Highlight);
+    const QColor accent = paletteHighlight.isValid() ? paletteHighlight : SpectralisTheme::resolveAccentColor();
+    const QColor accentText = SpectralisTheme::contrastTextColor(accent);
 
-    // Card surface & border (adapts cleanly to both dark and light themes)
-    QColor bgColor = isLight ? QColor(0xFF, 0xFF, 0xFF) : QColor(0x1E, 0x21, 0x27);
-    QColor borderColor = isLight ? QColor(0xD5, 0xDB, 0xE4) : QColor(0x2D, 0x31, 0x3A);
+    // Card surface & border (adapts cleanly to dark, OLED, and light themes)
+    QColor bgColor = isLight ? QColor(0xFF, 0xFF, 0xFF) : (isOled ? QColor(0x0D, 0x0F, 0x13) : QColor(0x1E, 0x21, 0x27));
+    QColor borderColor = isLight ? QColor(0xD5, 0xDB, 0xE4) : (isOled ? QColor(0x22, 0x26, 0x30) : QColor(0x2D, 0x31, 0x3A));
     qreal borderWidth = 1.0;
 
     if (isSelected) {
-        bgColor = isLight ? (isHovered ? QColor(0xDC, 0xFC, 0xE7) : QColor(0xEC, 0xFD, 0xF5))
-                          : (isHovered ? QColor(0x24, 0x33, 0x2C) : QColor(0x1F, 0x2C, 0x26));
-        borderColor = isLight ? QColor(0x12, 0xB8, 0x57) : QColor(0x1B, 0xD9, 0x6A);
+        bgColor = SpectralisTheme::blendColors(bgColor, accent, isHovered ? (isLight ? 0.16 : 0.22) : (isLight ? 0.10 : 0.15));
+        borderColor = accent;
         borderWidth = 1.5;
     } else if (isHovered) {
-        bgColor = isLight ? QColor(0xF8, 0xFA, 0xFC) : QColor(0x26, 0x2A, 0x32);
-        borderColor = isLight ? QColor(0x94, 0xA3, 0xB8) : QColor(0x41, 0x47, 0x54);
+        bgColor = isLight ? QColor(0xF8, 0xFA, 0xFC) : (isOled ? QColor(0x16, 0x19, 0x20) : QColor(0x26, 0x2A, 0x32));
+        borderColor = isLight ? QColor(0x94, 0xA3, 0xB8) : (isOled ? QColor(0x34, 0x3A, 0x48) : QColor(0x41, 0x47, 0x54));
     }
 
     QPainterPath cardPath;
@@ -160,7 +165,7 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
 
     QPainterPath iconBgPath;
     iconBgPath.addRoundedRect(QRectF(iconRect).adjusted(-2, -2, 2, 2), kIconRadius + 1, kIconRadius + 1);
-    painter->fillPath(iconBgPath, isLight ? QColor(0xEA, 0xEE, 0xF3) : QColor(0x15, 0x17, 0x1B));
+    painter->fillPath(iconBgPath, isLight ? QColor(0xEA, 0xEE, 0xF3) : (isOled ? QColor(0x05, 0x06, 0x08) : QColor(0x15, 0x17, 0x1B)));
 
     painter->save();
     QPainterPath iconClip;
@@ -174,7 +179,7 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
     if (isRunning || hasProblem) {
         const QPointF dotCenter(iconRect.right() - 2, iconRect.bottom() - 2);
         painter->setPen(QPen(bgColor, 2.5));
-        painter->setBrush(isRunning ? QColor(0x1B, 0xD9, 0x6A) : QColor(0xEF, 0x44, 0x44));
+        painter->setBrush(isRunning ? accent : QColor(0xEF, 0x44, 0x44));
         painter->drawEllipse(dotCenter, 5.5, 5.5);
     }
 
@@ -212,7 +217,7 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
     painter->setFont(titleFont);
     const QColor titleColor = isLight ? QColor(0x16, 0x18, 0x1C) : QColor(0xEC, 0xF0, 0xF1);
     const QColor mutedColor = isLight ? QColor(0x5B, 0x64, 0x72) : QColor(0x9B, 0xA3, 0xB0);
-    const QColor runningColor = isLight ? QColor(0x0E, 0xA3, 0x4C) : QColor(0x1B, 0xD9, 0x6A);
+    const QColor runningColor = isLight ? accent.darker(120) : accent;
     painter->setPen(isEnabled ? titleColor : QColor(0x6B, 0x72, 0x80));
     painter->drawText(QRect(textLeft, textTop, textWidth, titleFm.height()), Qt::AlignLeft | Qt::AlignVCenter, elidedTitle);
 
@@ -225,7 +230,7 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
     if (showQuickBtn) {
         QPainterPath btnPath;
         btnPath.addRoundedRect(QRectF(btnRect), 9.0, 9.0);
-        const QColor btnFill = isRunning ? QColor(0xEF, 0x44, 0x44) : QColor(0x1B, 0xD9, 0x6A);
+        const QColor btnFill = isRunning ? QColor(0xEF, 0x44, 0x44) : accent;
         painter->fillPath(btnPath, btnFill);
 
         if (isRunning) {
@@ -235,12 +240,12 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
             painter->setBrush(QColor(0xFF, 0xFF, 0xFF));
             painter->drawRoundedRect(sq, 2.0, 2.0);
         } else {
-            // Crisp dark Play triangle
+            // Contrasting Play triangle
             const QPointF c = QRectF(btnRect).center();
             QPolygonF tri;
             tri << QPointF(c.x() - 4.5, c.y() - 6.5) << QPointF(c.x() + 6.5, c.y()) << QPointF(c.x() - 4.5, c.y() + 6.5);
             painter->setPen(Qt::NoPen);
-            painter->setBrush(QColor(0x0D, 0x11, 0x16));
+            painter->setBrush(accentText);
             painter->drawPolygon(tri);
         }
     }

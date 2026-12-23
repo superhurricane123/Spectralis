@@ -37,6 +37,8 @@
 #include <QFile>
 #include <QObject>
 
+#include "SpectralisTheme.h"
+
 QString BrightTheme::id()
 {
     return "bright";
@@ -49,6 +51,10 @@ QString BrightTheme::name()
 
 QPalette BrightTheme::colorScheme()
 {
+    const QColor rawAccent = SpectralisTheme::resolveAccentColor();
+    const QColor accent = (rawAccent.lightness() > 145) ? rawAccent.darker(115) : rawAccent;
+    const QColor accentText = SpectralisTheme::contrastTextColor(accent);
+
     QPalette brightPalette;
     brightPalette.setColor(QPalette::Window, QColor(0xF4, 0xF6, 0xF9));
     brightPalette.setColor(QPalette::WindowText, QColor(0x16, 0x18, 0x1C));
@@ -60,9 +66,9 @@ QPalette BrightTheme::colorScheme()
     brightPalette.setColor(QPalette::Button, QColor(0xFF, 0xFF, 0xFF));
     brightPalette.setColor(QPalette::ButtonText, QColor(0x16, 0x18, 0x1C));
     brightPalette.setColor(QPalette::BrightText, QColor(0xDC, 0x26, 0x26));
-    brightPalette.setColor(QPalette::Link, QColor(0x12, 0xB8, 0x57));
-    brightPalette.setColor(QPalette::Highlight, QColor(0x12, 0xB8, 0x57));
-    brightPalette.setColor(QPalette::HighlightedText, Qt::white);
+    brightPalette.setColor(QPalette::Link, accent);
+    brightPalette.setColor(QPalette::Highlight, accent);
+    brightPalette.setColor(QPalette::HighlightedText, accentText);
     brightPalette.setColor(QPalette::PlaceholderText, QColor(0x5B, 0x64, 0x72));
     return fadeInactive(brightPalette, fadeAmount(), fadeColor());
 }
@@ -86,7 +92,8 @@ QString BrightTheme::appStyleSheet()
 {
     QFile file(QStringLiteral(":/themes/SpectralisLight.qss"));
     if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        return QString::fromUtf8(file.readAll());
+        return SpectralisTheme::applyAccentToStyleSheet(QString::fromUtf8(file.readAll()), SpectralisTheme::resolveAccentColor(), true,
+                                                        false);
     }
     return {};
 }
