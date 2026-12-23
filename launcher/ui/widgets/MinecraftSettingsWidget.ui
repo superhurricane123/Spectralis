@@ -477,6 +477,82 @@ It is most likely you will need to change the path - please refer to the mod's w
             </widget>
            </item>
            <item>
+            <widget class="QGroupBox" name="spectralisQuickPlayBackupBox">
+             <property name="title">
+              <string>Quick Play &amp; World Backups</string>
+             </property>
+             <layout class="QGridLayout" name="quickPlayBackupLayout">
+              <item row="0" column="0">
+               <widget class="QLabel" name="quickPlayServerLabel">
+                <property name="text">
+                 <string>Auto-connect to server (IP:port):</string>
+                </property>
+               </widget>
+              </item>
+              <item row="0" column="1" colspan="2">
+               <widget class="QLineEdit" name="quickPlayServerEdit">
+                <property name="placeholderText">
+                 <string>play.example.com:25565</string>
+                </property>
+                <property name="clearButtonEnabled">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+              <item row="1" column="0" colspan="3">
+               <layout class="QHBoxLayout" name="autoBackupRowLayout">
+                <item>
+                 <widget class="QCheckBox" name="autoBackupWorldsCheck">
+                  <property name="text">
+                   <string>Auto-backup worlds before updating mods/modpack</string>
+                  </property>
+                  <property name="checked">
+                   <bool>true</bool>
+                  </property>
+                 </widget>
+                </item>
+                <item>
+                 <spacer name="autoBackupSpacer">
+                  <property name="orientation">
+                   <enum>Qt::Horizontal</enum>
+                  </property>
+                  <property name="sizeHint" stdset="0">
+                   <size>
+                    <width>16</width>
+                    <height>0</height>
+                   </size>
+                  </property>
+                 </spacer>
+                </item>
+                <item>
+                 <widget class="QLabel" name="autoBackupLimitLabel">
+                  <property name="text">
+                   <string>Keep latest:</string>
+                  </property>
+                 </widget>
+                </item>
+                <item>
+                 <widget class="QSpinBox" name="autoBackupLimitSpin">
+                  <property name="minimum">
+                   <number>3</number>
+                  </property>
+                  <property name="maximum">
+                   <number>5</number>
+                  </property>
+                  <property name="value">
+                   <number>5</number>
+                  </property>
+                  <property name="suffix">
+                   <string> backups</string>
+                  </property>
+                 </widget>
+                </item>
+               </layout>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
             <widget class="QGroupBox" name="loaderGroup">
              <property name="title">
               <string>Override Mod Download &amp;Loaders</string>

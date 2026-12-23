@@ -630,3 +630,39 @@ msgstr "Прискорює запуск гри та економить пам'я
 
 msgid "You need to install a compatible mod loader before installing optimization mods. Would you like to do so now?"
 msgstr "Щоб встановити моди оптимізації, спочатку потрібен завантажувач модів. Встановити його зараз?"
+
+msgid "Quick Play & World Backups"
+msgstr "Швидкий вхід на сервер і бекапи світів"
+
+msgid "Auto-connect to server (IP:port):"
+msgstr "Автопідключення до сервера (IP:порт):"
+
+msgid "Auto-backup worlds before updating mods/modpack"
+msgstr "Автобекап світів перед оновленням модів/збірки"
+
+msgid "Keep latest:"
+msgstr "Зберігати останні:"
+
+msgid " backups"
+msgstr " копій"
+
+msgid "Join Server"
+msgstr "Зайти на сервер"
+
+msgid "Join Server: %1"
+msgstr "Зайти на сервер: %1"
+
+msgid "Join Server (%1)"
+msgstr "Зайти на сервер (%1)"
+
+msgid "World Backup Failed"
+msgstr "Помилка бекапу світів"
+
+msgid "Could not create backups directory: %1"
+msgstr "Не вдалося створити папку для бекапів: %1"
+
+msgid "Could not create a world backup before updating mods:\n%1\n\nContinue anyway?"
+msgstr "Не вдалося створити бекап світів перед оновленням модів:\n%1\n\nВсе одно продовжити?"
+
+msgid "Could not create a world backup before updating the modpack:\n%1\n\nContinue anyway?"
+msgstr "Не вдалося створити бекап світів перед оновленням збірки:\n%1\n\nВсе одно продовжити?"

@@ -390,6 +390,21 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         }
     });
 
+    // quick server join button on instance card
+    connect(view, &InstanceView::quickServerJoinRequested, this, [](const QModelIndex& index) {
+        if (!index.isValid()) {
+            return;
+        }
+        const QString id = index.data(InstanceList::InstanceIDRole).toString();
+        if (auto* mcInst = dynamic_cast<MinecraftInstance*>(APPLICATION->instances()->getInstanceById(id))) {
+            const QString addr = mcInst->quickPlayServerAddress();
+            if (!addr.isEmpty() && !mcInst->isRunning()) {
+                auto target = std::make_shared<MinecraftTarget>(MinecraftTarget::parse(addr, false));
+                APPLICATION->launch(mcInst, LaunchMode::Normal, target);
+            }
+        }
+    });
+
     // track the selection -- update the instance toolbar
     connect(view->selectionModel(), &QItemSelectionModel::currentChanged, this, &MainWindow::instanceChanged);
 
@@ -811,6 +826,19 @@ void MainWindow::setupModernShell()
     m_actionRemoveCover = new QAction(QIcon::fromTheme(QStringLiteral("delete")), tr("Remove Cover Image"), this);
     connect(m_actionRemoveCover, &QAction::triggered, this, &MainWindow::removeInstanceCoverImage);
 
+    m_actionQuickJoinServer = new QAction(QIcon::fromTheme(QStringLiteral("server")), tr("Join Server"), this);
+    connect(m_actionQuickJoinServer, &QAction::triggered, this, [this] {
+        if (!m_selectedInstance || m_selectedInstance->isRunning()) {
+            return;
+        }
+        const QString addr = m_selectedInstance->quickPlayServerAddress();
+        if (!addr.isEmpty()) {
+            auto target = std::make_shared<MinecraftTarget>(MinecraftTarget::parse(addr, false));
+            APPLICATION->launch(m_selectedInstance, LaunchMode::Normal, target);
+        }
+    });
+
+    m_ctxMoreMenu->addAction(m_actionQuickJoinServer);
     m_ctxMoreMenu->addAction(ui->actionChangeInstIcon);
     m_ctxMoreMenu->addAction(m_actionSetCover);
     m_ctxMoreMenu->addAction(m_actionRemoveCover);
@@ -1107,6 +1135,15 @@ void MainWindow::updateContextBar()
 
     m_ctxEditBtn->setEnabled(m_selectedInstance->canEdit());
     m_ctxLaunchMenuBtn->setMenu(ui->actionLaunchInstance->menu());
+    if (m_actionQuickJoinServer) {
+        const QString addr = m_selectedInstance ? m_selectedInstance->quickPlayServerAddress() : QString();
+        const bool canJoin = !addr.isEmpty() && m_selectedInstance && !m_selectedInstance->isRunning();
+        m_actionQuickJoinServer->setVisible(!addr.isEmpty());
+        m_actionQuickJoinServer->setEnabled(canJoin);
+        if (!addr.isEmpty()) {
+            m_actionQuickJoinServer->setText(tr("Join Server (%1)").arg(addr));
+        }
+    }
     if (m_actionSetCover) {
         m_actionSetCover->setEnabled(m_selectedInstance != nullptr);
     }
@@ -1173,6 +1210,10 @@ void MainWindow::retranslateUi()
     if (m_viewListBtn) {
         m_viewListBtn->setText(tr("List"));
         m_viewListBtn->setToolTip(tr("Compact List View"));
+    }
+    if (m_actionQuickJoinServer) {
+        const QString addr = m_selectedInstance ? m_selectedInstance->quickPlayServerAddress() : QString();
+        m_actionQuickJoinServer->setText(addr.isEmpty() ? tr("Join Server") : tr("Join Server (%1)").arg(addr));
     }
     if (m_actionSetCover)
         m_actionSetCover->setText(tr("Set Cover Image..."));
@@ -1268,6 +1309,9 @@ void MainWindow::showInstanceContextMenu(const QPoint& pos)
         actions.removeLast();
         actions.removeLast();
 
+        if (m_actionQuickJoinServer && m_selectedInstance && !m_selectedInstance->quickPlayServerAddress().isEmpty()) {
+            actions.prepend(m_actionQuickJoinServer);
+        }
         if (m_actionRemoveCover && m_selectedInstance && !m_selectedInstance->coverImagePath().isEmpty()) {
             actions.prepend(m_actionRemoveCover);
         }

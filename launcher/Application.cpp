@@ -656,6 +656,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("ApplicationTheme", QString());
         m_settings->registerSetting("AccentColor", QStringLiteral("#1BD96A"));
         m_settings->registerSetting("InstanceViewMode", QStringLiteral("cards"));
+        m_settings->registerSetting("AutoBackupWorlds", true);
+        m_settings->registerSetting("AutoBackupLimit", 5);
         m_settings->registerSetting("BackgroundCat", QString("kitteh"));
 
         // Remembered state

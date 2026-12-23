@@ -44,6 +44,7 @@
 #include "BuildConfig.h"
 #include "Json.h"
 #include "minecraft/PackProfile.h"
+#include "minecraft/WorldBackup.h"
 #include "minecraft/WorldList.h"
 #include "minecraft/auth/AccountList.h"
 #include "settings/Setting.h"
@@ -59,6 +60,8 @@ MinecraftSettingsWidget::MinecraftSettingsWidget(MinecraftInstance* instance, QW
         m_ui->openGlobalSettingsButton->setVisible(false);
         m_ui->instanceAccountGroupBox->hide();
         m_ui->serverJoinGroupBox->hide();
+        m_ui->quickPlayServerLabel->hide();
+        m_ui->quickPlayServerEdit->hide();
         m_ui->globalDataPacksGroupBox->hide();
         m_ui->loaderGroup->hide();
         m_ui->countGameTime->hide();
@@ -152,6 +155,8 @@ MinecraftSettingsWidget::MinecraftSettingsWidget(MinecraftInstance* instance, QW
     connect(m_ui->useNativeOpenALCheck, &QAbstractButton::toggled, m_ui->lineEditOpenALPath, &QWidget::setEnabled);
     connect(m_ui->useNativeGLFWCheck, &QAbstractButton::toggled, m_ui->lineEditGLFWPath, &QWidget::setEnabled);
     connect(m_ui->useNativeSDLCheck, &QAbstractButton::toggled, m_ui->lineEditSDLPath, &QWidget::setEnabled);
+    connect(m_ui->autoBackupWorldsCheck, &QCheckBox::toggled, m_ui->autoBackupLimitSpin, &QWidget::setEnabled);
+    connect(m_ui->autoBackupWorldsCheck, &QCheckBox::toggled, m_ui->autoBackupLimitLabel, &QWidget::setEnabled);
 
     loadSettings();
 }
@@ -266,6 +271,7 @@ void MinecraftSettingsWidget::loadSettings()
         }
 
         m_ui->serverJoinGroupBox->setChecked(settings->get("JoinServerOnLaunch").toBool());
+        m_ui->quickPlayServerEdit->setText(settings->get("QuickPlayServer").toString().trimmed());
 
         m_ui->instanceAccountGroupBox->setChecked(settings->get("UseAccountForInstance").toBool());
         updateAccountsMenu(*settings);
@@ -328,6 +334,12 @@ void MinecraftSettingsWidget::loadSettings()
     m_ui->dataPacksPathEdit->setText(settings->get("GlobalDataPacksPath").toString().trimmed());
     m_ui->globalDataPacksGroupBox->blockSignals(false);
     m_ui->dataPacksPathEdit->blockSignals(false);
+
+    const bool autoBackup = settings->get("AutoBackupWorlds").toBool();
+    m_ui->autoBackupWorldsCheck->setChecked(autoBackup);
+    m_ui->autoBackupLimitSpin->setValue(std::clamp(settings->get("AutoBackupLimit").toInt(), 3, 5));
+    m_ui->autoBackupLimitSpin->setEnabled(autoBackup);
+    m_ui->autoBackupLimitLabel->setEnabled(autoBackup);
 }
 
 void MinecraftSettingsWidget::saveSettings()
@@ -496,6 +508,11 @@ void MinecraftSettingsWidget::saveSettings()
             settings->reset("JoinWorldOnLaunch");
         }
 
+        const QString quickPlayAddr = m_ui->quickPlayServerEdit->text().trimmed();
+        if (quickPlayAddr.isEmpty() || WorldBackup::isValidServerAddress(quickPlayAddr)) {
+            settings->set("QuickPlayServer", quickPlayAddr);
+        }
+
         // Use an account for this instance
         bool useAccountForInstance = m_ui->instanceAccountGroupBox->isChecked();
         settings->set("UseAccountForInstance", useAccountForInstance);
@@ -531,6 +548,9 @@ void MinecraftSettingsWidget::saveSettings()
     if (m_javaSettings != nullptr) {
         m_javaSettings->saveSettings();
     }
+
+    settings->set("AutoBackupWorlds", m_ui->autoBackupWorldsCheck->isChecked());
+    settings->set("AutoBackupLimit", std::clamp(m_ui->autoBackupLimitSpin->value(), 3, 5));
 }
 
 void MinecraftSettingsWidget::openGlobalSettings()

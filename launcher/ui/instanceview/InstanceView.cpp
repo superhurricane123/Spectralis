@@ -46,10 +46,12 @@
 #include <QPainter>
 #include <QPersistentModelIndex>
 #include <QScrollBar>
+#include <QToolTip>
 #include <QtMath>
 
 #include "InstanceDelegate.h"
 #include "VisualGroup.h"
+#include "minecraft/MinecraftInstance.h"
 #include "ui/themes/CatPainter.h"
 #include "ui/themes/ThemeManager.h"
 
@@ -285,6 +287,19 @@ void InstanceView::setViewMode(InstanceViewMode mode)
     viewport()->update();
 }
 
+static QString quickPlayServerForIndex(const QModelIndex& index)
+{
+    if (!index.isValid()) {
+        return {};
+    }
+    auto* inst = static_cast<BaseInstance*>(index.data(InstanceList::InstancePointerRole).value<void*>());
+    auto* mc = dynamic_cast<MinecraftInstance*>(inst);
+    if (!mc || mc->isRunning()) {
+        return {};
+    }
+    return mc->quickPlayServerAddress();
+}
+
 void InstanceView::mousePressEvent(QMouseEvent* event)
 {
     executeDelayedItemsLayout();
@@ -298,11 +313,15 @@ void InstanceView::mousePressEvent(QMouseEvent* event)
     m_pressedAlreadySelected = selectionModel()->isSelected(m_pressedIndex);
     m_pressedPosition = geometryPos;
     m_pressedOnPlayButton = false;
+    m_pressedOnServerButton = false;
 
     if (event->button() == Qt::LeftButton && index.isValid()) {
         const QRect cardRect = visualRect(index);
         if (ListViewDelegate::playButtonRect(cardRect, m_viewMode).contains(visualPos)) {
             m_pressedOnPlayButton = true;
+        } else if (!quickPlayServerForIndex(index).isEmpty() &&
+                   ListViewDelegate::serverButtonRect(cardRect, m_viewMode).contains(visualPos)) {
+            m_pressedOnServerButton = true;
         }
     }
 
@@ -359,15 +378,21 @@ void InstanceView::mouseMoveEvent(QMouseEvent* event)
                 viewport()->update(visualRect(m_hoveredIndex));
             }
         }
+        const QString serverAddr = quickPlayServerForIndex(hovered);
         if (hovered.isValid() && ListViewDelegate::playButtonRect(visualRect(hovered), m_viewMode).contains(visualPos)) {
             viewport()->setCursor(Qt::PointingHandCursor);
+            QToolTip::hideText();
+        } else if (!serverAddr.isEmpty() && ListViewDelegate::serverButtonRect(visualRect(hovered), m_viewMode).contains(visualPos)) {
+            viewport()->setCursor(Qt::PointingHandCursor);
+            QToolTip::showText(event->globalPosition().toPoint(), tr("Join Server: %1").arg(serverAddr), viewport());
         } else {
             viewport()->unsetCursor();
+            QToolTip::hideText();
         }
         return;
     }
 
-    if (m_pressedOnPlayButton) {
+    if (m_pressedOnPlayButton || m_pressedOnServerButton) {
         return;
     }
 
@@ -453,6 +478,16 @@ void InstanceView::mouseReleaseEvent(QMouseEvent* event)
         if (event->button() == Qt::LeftButton && index == m_pressedIndex && index.isValid() &&
             ListViewDelegate::playButtonRect(visualRect(index), m_viewMode).contains(visualPos)) {
             emit quickActionRequested(index);
+            return;
+        }
+    }
+
+    if (m_pressedOnServerButton) {
+        m_pressedOnServerButton = false;
+        if (event->button() == Qt::LeftButton && index == m_pressedIndex && index.isValid() &&
+            !quickPlayServerForIndex(index).isEmpty() &&
+            ListViewDelegate::serverButtonRect(visualRect(index), m_viewMode).contains(visualPos)) {
+            emit quickServerJoinRequested(index);
             return;
         }
     }

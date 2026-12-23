@@ -308,6 +308,8 @@ set(MINECRAFT_SOURCES
     minecraft/VersionFilterData.cpp
     minecraft/World.h
     minecraft/World.cpp
+    minecraft/WorldBackup.h
+    minecraft/WorldBackup.cpp
     minecraft/WorldList.h
     minecraft/WorldList.cpp
     minecraft/WorldTasks.h

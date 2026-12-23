@@ -37,6 +37,8 @@
 
 #include "MinecraftInstance.h"
 #include "Application.h"
+#include "minecraft/WorldBackup.h"
+#include <algorithm>
 #include "BuildConfig.h"
 #include "Json.h"
 #include "QObjectPtr.h"
@@ -257,6 +259,9 @@ void MinecraftInstance::loadSpecificSettings()
     m_settings->registerSetting("JoinServerOnLaunch", false);
     m_settings->registerSetting("JoinServerOnLaunchAddress", "");
     m_settings->registerSetting("JoinWorldOnLaunch", "");
+    m_settings->registerSetting("QuickPlayServer", "");
+    m_settings->registerSetting("AutoBackupWorlds", true);
+    m_settings->registerSetting("AutoBackupLimit", 5);
 
     // Use account for instance, this does not have a global override
     m_settings->registerSetting("UseAccountForInstance", false);
@@ -668,6 +673,29 @@ QString MinecraftInstance::getLauncher()
 bool MinecraftInstance::shouldApplyOnlineFixes()
 {
     return traits().contains("legacyServices") && settings()->get("OnlineFixes").toBool();
+}
+
+QString MinecraftInstance::quickPlayServerAddress() const
+{
+    const QString quick = m_settings->get("QuickPlayServer").toString().trimmed();
+    if (!quick.isEmpty() && WorldBackup::isValidServerAddress(quick)) {
+        return quick;
+    }
+    const QString autoJoin = m_settings->get("JoinServerOnLaunchAddress").toString().trimmed();
+    if (!autoJoin.isEmpty() && WorldBackup::isValidServerAddress(autoJoin)) {
+        return autoJoin;
+    }
+    return {};
+}
+
+bool MinecraftInstance::autoBackupWorldsEnabled() const
+{
+    return m_settings->get("AutoBackupWorlds").toBool();
+}
+
+int MinecraftInstance::autoBackupLimit() const
+{
+    return std::clamp(m_settings->get("AutoBackupLimit").toInt(), 3, 5);
 }
 
 QMap<QString, QString> MinecraftInstance::getVariables()
@@ -1172,7 +1200,7 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
 
     if (!targetToJoin && settings()->get("JoinServerOnLaunch").toBool()) {
         QString fullAddress = settings()->get("JoinServerOnLaunchAddress").toString();
-        if (!fullAddress.isEmpty()) {
+        if (!fullAddress.isEmpty() && WorldBackup::isValidServerAddress(fullAddress)) {
             targetToJoin.reset(new MinecraftTarget(MinecraftTarget::parse(fullAddress, false)));
         } else {
             QString world = settings()->get("JoinWorldOnLaunch").toString();

@@ -32,6 +32,7 @@
 #include "import/ExternalLauncherScanner.h"
 #include "logs/AnonymizeLog.h"
 #include "logs/CrashAnalyzer.h"
+#include "minecraft/WorldBackup.h"
 #include "minecraft/auth/AccountList.h"
 #include "minecraft/auth/AuthSession.h"
 #include "minecraft/auth/MinecraftAccount.h"
@@ -513,6 +514,49 @@ class SecurityTest : public QObject {
             "\"files\":[{\"filename\":\"mod.jar\",\"url\":\"https://cdn.modrinth.com/mod.jar\","
             "\"primary\":true,\"size\":100,\"hashes\":{}}]}]";
         QVERIFY(!OptimizationPackDialog::parseBestVersionFromJson(base, hashlessJson).has_value());
+    }
+
+    void testQuickPlayAndWorldBackup()
+    {
+        // Server address validation
+        QVERIFY(WorldBackup::isValidServerAddress("play.hypixel.net"));
+        QVERIFY(WorldBackup::isValidServerAddress("127.0.0.1:25565"));
+        QVERIFY(WorldBackup::isValidServerAddress("[::1]:25565"));
+        QVERIFY(WorldBackup::isValidServerAddress("mc.server.org:19132"));
+
+        QVERIFY(!WorldBackup::isValidServerAddress(""));
+        QVERIFY(!WorldBackup::isValidServerAddress("--inject"));
+        QVERIFY(!WorldBackup::isValidServerAddress("host with space"));
+        QVERIFY(!WorldBackup::isValidServerAddress("host:0"));
+        QVERIFY(!WorldBackup::isValidServerAddress("host:70000"));
+        QVERIFY(!WorldBackup::isValidServerAddress("host;rm -rf /"));
+
+        // Backup creation and rotation (keep latest 3)
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString instRoot = dir.filePath("inst");
+        const QString gameRoot = dir.filePath("inst/minecraft");
+        QVERIFY(QDir().mkpath(gameRoot + "/saves/MyWorld"));
+
+        QFile levelFile(gameRoot + "/saves/MyWorld/level.dat");
+        QVERIFY(levelFile.open(QIODevice::WriteOnly));
+        levelFile.write("spectralis-level-data");
+        levelFile.close();
+
+        QFile optFile(gameRoot + "/options.txt");
+        QVERIFY(optFile.open(QIODevice::WriteOnly));
+        optFile.write("fov:0.5\n");
+        optFile.close();
+
+        for (int i = 0; i < 5; ++i) {
+            const auto res = WorldBackup::backupInstanceWorlds(instRoot, gameRoot, 3);
+            QVERIFY2(res.has_value() && !res->isEmpty(), res.has_value() ? "empty" : qPrintable(res.error()));
+            QVERIFY(QFileInfo::exists(*res));
+        }
+
+        const QDir backupsDir(instRoot + "/backups");
+        const QStringList remaining = backupsDir.entryList({ "world-backup-*.zip" }, QDir::Files);
+        QCOMPARE(remaining.size(), 3);
     }
 };
 

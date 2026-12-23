@@ -172,6 +172,33 @@ QRect ListViewDelegate::playButtonRect(const QRect& cardRect, InstanceViewMode m
     return QRect(x, y, kPlayBtnSize, kPlayBtnSize);
 }
 
+QRect ListViewDelegate::serverButtonRect(const QRect& cardRect, InstanceViewMode mode)
+{
+    const QRect playRect = playButtonRect(cardRect, mode);
+    const int gap = 6;
+    return playRect.translated(-(playRect.width() + gap), 0);
+}
+
+static void drawServerQuickJoinButton(QPainter* painter, const QRect& rect, bool isLight, bool isOled, const QColor& accent, bool overCover)
+{
+    QPainterPath path;
+    path.addRoundedRect(QRectF(rect), rect.width() > 30 ? 9.0 : 8.0, rect.width() > 30 ? 9.0 : 8.0);
+    const QColor fill = overCover ? QColor(18, 22, 28, 220)
+                                  : (isLight ? QColor(0xFF, 0xFF, 0xFF) : (isOled ? QColor(0x14, 0x17, 0x1E) : QColor(0x26, 0x29, 0x2F)));
+    painter->fillPath(path, fill);
+    painter->setPen(QPen(accent, 1.4));
+    painter->drawPath(path);
+
+    // Crisp minimal globe glyph
+    const QPointF c = QRectF(rect).center();
+    const qreal r = rect.width() * 0.25;
+    painter->setBrush(Qt::NoBrush);
+    painter->setPen(QPen(overCover ? QColor(0xFF, 0xFF, 0xFF) : (isLight ? QColor(0x16, 0x18, 0x1C) : QColor(0xEC, 0xF0, 0xF1)), 1.5));
+    painter->drawEllipse(c, r, r);
+    painter->drawEllipse(c, r * 0.48, r);
+    painter->drawLine(QPointF(c.x() - r, c.y()), QPointF(c.x() + r, c.y()));
+}
+
 void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const
 {
     QStyleOptionViewItem opt = option;
@@ -186,8 +213,11 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
     const bool isEnabled = opt.state & QStyle::State_Enabled;
 
     auto* instance = static_cast<BaseInstance*>(index.data(InstanceList::InstancePointerRole).value<void*>());
+    auto* mcInstance = dynamic_cast<MinecraftInstance*>(instance);
+    const QString serverAddr = mcInstance ? mcInstance->quickPlayServerAddress() : QString();
     const bool isRunning = instance && instance->isRunning();
     const bool hasProblem = instance && (instance->hasCrashed() || instance->hasVersionBroken());
+    const bool showServerBtn = !serverAddr.isEmpty() && !isRunning;
     const QString coverPath = instance ? instance->coverImagePath() : QString();
     const bool hasCover = !coverPath.isEmpty();
 
@@ -214,6 +244,7 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
 
     const bool showQuickBtn = isHovered || isSelected || isRunning;
     const QRect btnRect = playButtonRect(opt.rect, m_viewMode);
+    const QRect srvBtnRect = serverButtonRect(opt.rect, m_viewMode);
 
     QString subtitle = buildInstanceSubtitle(instance);
     if (isRunning) {
@@ -281,7 +312,7 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
         subFont.setPointSizeF(qMax(8.0, subFont.pointSizeF() - 0.5));
         const QFontMetrics subFm(subFont);
 
-        const int rightEdge = showQuickBtn ? (btnRect.left() - 12) : (opt.rect.right() - 14);
+        const int rightEdge = showQuickBtn ? ((showServerBtn ? srvBtnRect.left() : btnRect.left()) - 10) : (opt.rect.right() - 14);
         const int textLeft = iconRect.right() + 12;
         const int subWidth = qMin(200, subFm.horizontalAdvance(subtitle));
         const int showInlineSub = (rightEdge - textLeft > subWidth + 140) ? 1 : 0;
@@ -304,6 +335,9 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
         }
 
         if (showQuickBtn) {
+            if (showServerBtn) {
+                drawServerQuickJoinButton(painter, srvBtnRect, isLight, isOled, accent, false);
+            }
             QPainterPath btnPath;
             btnPath.addRoundedRect(QRectF(btnRect), 8.0, 8.0);
             painter->fillPath(btnPath, isRunning ? QColor(0xEF, 0x44, 0x44) : accent);
@@ -397,7 +431,7 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
     }
 
     const int textLeft = iconRect.right() + 12;
-    const int textRight = showQuickBtn ? (btnRect.left() - 10) : (opt.rect.right() - 12);
+    const int textRight = showQuickBtn ? ((showServerBtn ? srvBtnRect.left() : btnRect.left()) - 10) : (opt.rect.right() - 12);
     const int textWidth = qMax(20, textRight - textLeft);
 
     QFont titleFont = opt.font;
@@ -430,6 +464,9 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
 
     // Draw Quick Play/Stop Button
     if (showQuickBtn) {
+        if (showServerBtn) {
+            drawServerQuickJoinButton(painter, srvBtnRect, isLight, isOled, accent, drawCover);
+        }
         QPainterPath btnPath;
         btnPath.addRoundedRect(QRectF(btnRect), 9.0, 9.0);
         const QColor btnFill = isRunning ? QColor(0xEF, 0x44, 0x44) : accent;

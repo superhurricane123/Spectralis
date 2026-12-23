@@ -630,3 +630,39 @@ msgstr "Ускоряет запуск игры и экономит память"
 
 msgid "You need to install a compatible mod loader before installing optimization mods. Would you like to do so now?"
 msgstr "Чтобы установить моды оптимизации, сначала нужен загрузчик модов. Установить его сейчас?"
+
+msgid "Quick Play & World Backups"
+msgstr "Быстрый вход на сервер и бэкапы миров"
+
+msgid "Auto-connect to server (IP:port):"
+msgstr "Автоподключение к серверу (IP:порт):"
+
+msgid "Auto-backup worlds before updating mods/modpack"
+msgstr "Автобэкап миров перед обновлением модов/сборки"
+
+msgid "Keep latest:"
+msgstr "Хранить последние:"
+
+msgid " backups"
+msgstr " копий"
+
+msgid "Join Server"
+msgstr "Зайти на сервер"
+
+msgid "Join Server: %1"
+msgstr "Зайти на сервер: %1"
+
+msgid "Join Server (%1)"
+msgstr "Зайти на сервер (%1)"
+
+msgid "World Backup Failed"
+msgstr "Ошибка бэкапа миров"
+
+msgid "Could not create backups directory: %1"
+msgstr "Не удалось создать папку для бэкапов: %1"
+
+msgid "Could not create a world backup before updating mods:\n%1\n\nContinue anyway?"
+msgstr "Не удалось создать бэкап миров перед обновлением модов:\n%1\n\nВсё равно продолжить?"
+
+msgid "Could not create a world backup before updating the modpack:\n%1\n\nContinue anyway?"
+msgstr "Не удалось создать бэкап миров перед обновлением сборки:\n%1\n\nВсё равно продолжить?"

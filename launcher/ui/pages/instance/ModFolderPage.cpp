@@ -63,6 +63,7 @@
 
 #include "minecraft/PackProfile.h"
 #include "minecraft/VersionFilterData.h"
+#include "minecraft/WorldBackup.h"
 #include "minecraft/mod/Mod.h"
 #include "minecraft/mod/ModFolderModel.h"
 
@@ -300,6 +301,21 @@ void ModFolderPage::updateMods(bool includeDeps, std::vector<ModPlatform::Indexe
     }
 
     if (updateDialog.exec() != 0) {
+        if (m_instance && m_instance->autoBackupWorldsEnabled()) {
+            const auto backupRes =
+                WorldBackup::backupInstanceWorlds(m_instance->instanceRoot(), m_instance->gameRoot(), m_instance->autoBackupLimit());
+            if (!backupRes) {
+                const auto resp = CustomMessageBox::selectable(
+                                      this, tr("World Backup Failed"),
+                                      tr("Could not create a world backup before updating mods:\n%1\n\nContinue anyway?")
+                                          .arg(backupRes.error()),
+                                      QMessageBox::Warning, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+                                      ->exec();
+                if (resp != QMessageBox::Yes) {
+                    return;
+                }
+            }
+        }
         ConcurrentTask tasks("Download Mods", APPLICATION->settings()->get("NumberOfConcurrentDownloads").toInt());
         connect(&tasks, &Task::failed, this,
                 [this](const QString& reason) { CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->show(); });

@@ -131,6 +131,9 @@ class MinecraftInstance : public BaseInstance {
     QStringList javaArguments();
     QString getLauncher();
     bool shouldApplyOnlineFixes();
+    QString quickPlayServerAddress() const;
+    bool autoBackupWorldsEnabled() const;
+    int autoBackupLimit() const;
 
     /// get variables for launch command variable substitution/environment
     QMap<QString, QString> getVariables() override;

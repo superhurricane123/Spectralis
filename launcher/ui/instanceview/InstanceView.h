@@ -98,6 +98,7 @@ class InstanceView : public QAbstractItemView {
     void droppedURLs(QList<QUrl> urls);
     void groupStateChanged(QString group, bool collapsed);
     void quickActionRequested(const QModelIndex& index);
+    void quickServerJoinRequested(const QModelIndex& index);
 
    protected:
     bool isIndexHidden(const QModelIndex& index) const override;
@@ -138,6 +139,7 @@ class InstanceView : public QAbstractItemView {
     CatPainter* m_cat = nullptr;
     QPersistentModelIndex m_hoveredIndex;
     bool m_pressedOnPlayButton = false;
+    bool m_pressedOnServerButton = false;
 
     // point where the currently active mouse action started in geometry coordinates
     QPoint m_pressedPosition;

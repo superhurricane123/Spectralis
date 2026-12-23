@@ -298,6 +298,7 @@ class MainWindow : public QMainWindow {
     QToolButton* m_viewListBtn = nullptr;
     QAction* m_actionSetCover = nullptr;
     QAction* m_actionRemoveCover = nullptr;
+    QAction* m_actionQuickJoinServer = nullptr;
 
     QFrame* m_contextBar = nullptr;
     QLabel* m_ctxIconLabel = nullptr;

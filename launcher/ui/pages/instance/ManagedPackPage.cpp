@@ -19,6 +19,7 @@
 #include "DesktopServices.h"
 #include "InstanceImportTask.h"
 #include "InstanceList.h"
+#include "minecraft/WorldBackup.h"
 #include "InstanceTask.h"
 #include "Markdown.h"
 #include "StringUtils.h"
@@ -148,6 +149,21 @@ bool ManagedPackPage::shouldDisplay() const
 bool ManagedPackPage::runUpdateTask(InstanceTask* task)
 {
     Q_ASSERT(task);
+
+    if (auto* mcInst = dynamic_cast<MinecraftInstance*>(m_inst); mcInst && mcInst->autoBackupWorldsEnabled()) {
+        const auto backupRes = WorldBackup::backupInstanceWorlds(mcInst->instanceRoot(), mcInst->gameRoot(), mcInst->autoBackupLimit());
+        if (!backupRes) {
+            const auto resp = CustomMessageBox::selectable(
+                                  this, tr("World Backup Failed"),
+                                  tr("Could not create a world backup before updating the modpack:\n%1\n\nContinue anyway?")
+                                      .arg(backupRes.error()),
+                                  QMessageBox::Warning, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+                                  ->exec();
+            if (resp != QMessageBox::Yes) {
+                return false;
+            }
+        }
+    }
 
     const unique_qobject_ptr<Task> wrappedTask(APPLICATION->instances()->wrapInstanceTask(task));
 

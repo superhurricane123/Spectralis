@@ -35,6 +35,7 @@ class ListViewDelegate : public QStyledItemDelegate {
     InstanceViewMode viewMode() const { return m_viewMode; }
 
     static QRect playButtonRect(const QRect& cardRect, InstanceViewMode mode = InstanceViewMode::Cards);
+    static QRect serverButtonRect(const QRect& cardRect, InstanceViewMode mode = InstanceViewMode::Cards);
 
     void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override;
     QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override;
