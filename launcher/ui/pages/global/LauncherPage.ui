@@ -192,6 +192,16 @@
             </property>
            </widget>
           </item>
+          <item>
+           <widget class="QCheckBox" name="enableDiscordRpcCheckBox">
+            <property name="toolTip">
+             <string>Displays the running instance name, Minecraft version, mod loader, and elapsed playtime in Discord. Automatically stays silent with zero overhead if Discord is not running.</string>
+            </property>
+            <property name="text">
+             <string>Enable Discord Rich Presence (show playing status in Discord)</string>
+            </property>
+           </widget>
+          </item>
          </layout>
         </widget>
        </item>

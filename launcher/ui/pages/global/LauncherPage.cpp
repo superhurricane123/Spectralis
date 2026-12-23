@@ -295,6 +295,7 @@ void LauncherPage::applySettings()
 
     s->set("EditInstanceOnDoubleClick", ui->editInstanceOnDoubleClick->isChecked());
     s->set("EnableDefender", ui->enableDefenderCheckBox->isChecked());
+    s->set("EnableDiscordRPC", ui->enableDiscordRpcCheckBox->isChecked());
 
     // Mods
     s->set("ModMetadataDisabled", !ui->metadataEnableBtn->isChecked());
@@ -361,6 +362,7 @@ void LauncherPage::loadSettings()
 
     ui->editInstanceOnDoubleClick->setChecked(s->get("EditInstanceOnDoubleClick").toBool());
     ui->enableDefenderCheckBox->setChecked(s->get("EnableDefender").toBool());
+    ui->enableDiscordRpcCheckBox->setChecked(s->get("EnableDiscordRPC").toBool());
 
     QString renamingMode = s->get("InstRenamingMode").toString();
     ui->askToRenameDirBtn->setChecked(renamingMode == "AskEverytime");

@@ -83,6 +83,8 @@
 #include "ui/themes/ThemeManager.h"
 
 #include "ApplicationMessage.h"
+#include "discord/DiscordRPC.h"
+#include "minecraft/PackProfile.h"
 #include "security/SpectralisDefender.h"
 
 #include <algorithm>
@@ -836,6 +838,23 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         SpectralisDefender::instance().setEnabled(defenderSetting->get().toBool());
         connect(defenderSetting.get(), &Setting::SettingChanged, this,
                 [](const Setting&, const QVariant& value) { SpectralisDefender::instance().setEnabled(value.toBool()); });
+
+        // Discord Rich Presence (optional, native IPC socket, zero overhead if Discord is closed)
+        auto discordRpcSetting = m_settings->registerSetting("EnableDiscordRPC", false);
+        auto discordClientIdSetting = m_settings->registerSetting("DiscordRPCClientID", QStringLiteral("1348735494289162240"));
+        m_discordRpc = std::make_unique<DiscordRPC>(this);
+        m_discordRpc->setClientId(discordClientIdSetting->get().toString());
+        m_discordRpc->setEnabled(discordRpcSetting->get().toBool());
+        connect(discordRpcSetting.get(), &Setting::SettingChanged, this, [this](const Setting&, const QVariant& value) {
+            if (m_discordRpc) {
+                m_discordRpc->setEnabled(value.toBool());
+            }
+        });
+        connect(discordClientIdSetting.get(), &Setting::SettingChanged, this, [this](const Setting&, const QVariant& value) {
+            if (m_discordRpc) {
+                m_discordRpc->setClientId(value.toString());
+            }
+        });
 
         // Window state and geometry
         m_settings->registerSetting("MainWindowState", "");
@@ -1592,6 +1611,32 @@ bool Application::launch(MinecraftInstance* instance,
         }
         connect(controller, &LaunchController::finished, this, &Application::controllerFinished);
         addRunningInstance();
+        if (m_discordRpc) {
+            QString verLoader;
+            if (auto* profile = instance->getPackProfile()) {
+                const QString mcVer = profile->getComponentVersion(QStringLiteral("net.minecraft"));
+                QString loader;
+                if (!profile->getComponentVersion(QStringLiteral("net.fabricmc.fabric-loader")).isEmpty()) {
+                    loader = QStringLiteral("Fabric");
+                } else if (!profile->getComponentVersion(QStringLiteral("net.neoforged")).isEmpty()) {
+                    loader = QStringLiteral("NeoForge");
+                } else if (!profile->getComponentVersion(QStringLiteral("net.minecraftforge")).isEmpty()) {
+                    loader = QStringLiteral("Forge");
+                } else if (!profile->getComponentVersion(QStringLiteral("org.quiltmc.quilt-loader")).isEmpty()) {
+                    loader = QStringLiteral("Quilt");
+                } else if (!profile->getComponentVersion(QStringLiteral("com.mumfrey.liteloader")).isEmpty()) {
+                    loader = QStringLiteral("LiteLoader");
+                } else if (!mcVer.isEmpty()) {
+                    loader = QStringLiteral("Vanilla");
+                }
+                if (!mcVer.isEmpty() && !loader.isEmpty()) {
+                    verLoader = QStringLiteral("%1 • %2").arg(mcVer, loader);
+                } else {
+                    verLoader = mcVer;
+                }
+            }
+            m_discordRpc->setPlayingInstance(instance->name(), verLoader);
+        }
         QMetaObject::invokeMethod(controller, &Task::start, Qt::QueuedConnection);
         return true;
     } else if (instance->isRunning()) {
@@ -1676,6 +1721,9 @@ void Application::controllerFinished()
     }
     instance->setLaunchController(nullptr);
     subRunningInstance();
+    if (m_runningInstances == 0 && m_discordRpc) {
+        m_discordRpc->clearActivity();
+    }
 
     // quit when there are no more windows.
     if (shouldExitNow()) {

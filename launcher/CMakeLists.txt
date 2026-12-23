@@ -449,6 +449,9 @@ set(TRANSLATIONS_SOURCES
     security/SpectralisDefender.h
     security/SpectralisDefender.cpp
 
+    discord/DiscordRPC.h
+    discord/DiscordRPC.cpp
+
     import/ExternalLauncherScanner.h
     import/ExternalLauncherScanner.cpp
 )

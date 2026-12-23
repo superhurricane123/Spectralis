@@ -711,3 +711,12 @@ msgstr "Не вдалося визначити обсяг ОЗП."
 
 msgid "Warning: Allocating more than 75% of system RAM or leaving less than 2 GB for your OS may cause stuttering or crashes."
 msgstr "Увага: виділення понад 75% пам'яті або менше 2 ГБ для системи може спричинити фризи чи вильоти."
+
+msgid "Enable Discord Rich Presence (show playing status in Discord)"
+msgstr "Увімкнути Discord Rich Presence (показувати статус гри в Discord)"
+
+msgid "Displays the running instance name, Minecraft version, mod loader, and elapsed playtime in Discord. Automatically stays silent with zero overhead if Discord is not running."
+msgstr "Показує в Discord назву збірки, версію Minecraft, завантажувач і час у грі. Якщо Discord не запущено — тихо вимикається без навантаження."
+
+msgid "Playing %1"
+msgstr "Грає в %1"

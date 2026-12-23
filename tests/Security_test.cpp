@@ -29,6 +29,7 @@
 
 #include "BaseInstance.h"
 #include "DesktopServices.h"
+#include "discord/DiscordRPC.h"
 #include "import/ExternalLauncherScanner.h"
 #include "logs/AnonymizeLog.h"
 #include "logs/CrashAnalyzer.h"
@@ -581,6 +582,46 @@ class SecurityTest : public QObject {
         QCOMPARE(JavaSettingsWidget::detectJvmPreset(JavaSettingsWidget::jvmPresetFlags("zgc")), QString("zgc"));
         QCOMPARE(JavaSettingsWidget::detectJvmPreset(JavaSettingsWidget::jvmPresetFlags("shenandoah")), QString("shenandoah"));
         QCOMPARE(JavaSettingsWidget::detectJvmPreset("-Xmx4G -Dsome.custom=true"), QString("custom"));
+    }
+
+    void testDiscordRpcFramingAndPayloads()
+    {
+        QVERIFY(DiscordRPC::isValidClientId("1348735494289162240"));
+        QVERIFY(!DiscordRPC::isValidClientId(""));
+        QVERIFY(!DiscordRPC::isValidClientId("12345"));
+        QVERIFY(!DiscordRPC::isValidClientId("not-a-numeric-id"));
+        QVERIFY(!DiscordRPC::isValidClientId("../evil"));
+
+        // Binary IPC framing round-trip (little-endian opcode + length + JSON)
+        const QJsonObject handshake = DiscordRPC::buildHandshakePayload("1348735494289162240");
+        const QByteArray frame = DiscordRPC::encodeFrame(DiscordRPC::OpCode::Handshake, handshake);
+        quint32 op = 99;
+        quint32 len = 0;
+        QVERIFY(DiscordRPC::decodeFrameHeader(frame, op, len));
+        QCOMPARE(op, static_cast<quint32>(DiscordRPC::OpCode::Handshake));
+        QCOMPARE(static_cast<qsizetype>(len), frame.size() - 8);
+        const QJsonObject decoded = QJsonDocument::fromJson(frame.mid(8)).object();
+        QCOMPARE(decoded.value("v").toInt(), 1);
+        QCOMPARE(decoded.value("client_id").toString(), QString("1348735494289162240"));
+
+        // SET_ACTIVITY payload with activity and clear
+        DiscordActivity act;
+        act.details = "Playing Test Pack";
+        act.state = "1.21.1 • Fabric";
+        act.startTimestamp = 1700000000;
+        const QJsonObject setPayload = DiscordRPC::buildSetActivityPayload(4242, act, "nonce-1");
+        QCOMPARE(setPayload.value("cmd").toString(), QString("SET_ACTIVITY"));
+        const QJsonObject args = setPayload.value("args").toObject();
+        QCOMPARE(args.value("pid").toInt(), 4242);
+        const QJsonObject actJson = args.value("activity").toObject();
+        QCOMPARE(actJson.value("details").toString(), QString("Playing Test Pack"));
+        QCOMPARE(actJson.value("state").toString(), QString("1.21.1 • Fabric"));
+        QCOMPARE(actJson.value("timestamps").toObject().value("start").toInteger(), qint64(1700000000));
+
+        const QJsonObject clearPayload = DiscordRPC::buildSetActivityPayload(4242, std::nullopt, "nonce-2");
+        QVERIFY(!clearPayload.value("args").toObject().contains("activity"));
+
+        QVERIFY(!DiscordRPC::candidateSocketPaths().isEmpty());
     }
 };
 

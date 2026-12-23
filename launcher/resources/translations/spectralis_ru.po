@@ -711,3 +711,12 @@ msgstr "Не удалось определить объём ОЗУ."
 
 msgid "Warning: Allocating more than 75% of system RAM or leaving less than 2 GB for your OS may cause stuttering or crashes."
 msgstr "Внимание: выделение больше 75% памяти или меньше 2 ГБ для системы может вызвать фризы или вылеты."
+
+msgid "Enable Discord Rich Presence (show playing status in Discord)"
+msgstr "Включить Discord Rich Presence (показывать статус игры в Discord)"
+
+msgid "Displays the running instance name, Minecraft version, mod loader, and elapsed playtime in Discord. Automatically stays silent with zero overhead if Discord is not running."
+msgstr "Показывает в Discord название сборки, версию Minecraft, загрузчик и время в игре. Если Discord не запущен — тихо отключается без нагрузки."
+
+msgid "Playing %1"
+msgstr "Играет в %1"

@@ -74,6 +74,7 @@ class ThemeManager;
 class IconTheme;
 class BaseInstance;
 class MinecraftInstance;
+class DiscordRPC;
 
 class LogModel;
 
@@ -255,6 +256,7 @@ class Application : public QApplication {
     std::unique_ptr<TranslationsModel> m_translations;
     std::unique_ptr<GenericPageProvider> m_globalSettingsProvider;
     std::unique_ptr<ThemeManager> m_themeManager;
+    std::unique_ptr<DiscordRPC> m_discordRpc;
 
     QMap<QString, std::shared_ptr<BaseProfilerFactory>> m_profilers;
 
