@@ -256,6 +256,9 @@ class MainWindow : public QMainWindow {
     void openLauncherMigration();
     void openDefenderDialog();
     void updateDefenderBadge(int count);
+    void applyLibraryViewMode(const QString& mode, bool saveSetting = true);
+    void chooseInstanceCoverImage();
+    void removeInstanceCoverImage();
 
    private:
     Ui::MainWindow* ui;
@@ -290,6 +293,11 @@ class MainWindow : public QMainWindow {
     QTimer* m_searchTimer = nullptr;
     QPushButton* m_defenderBtn = nullptr;
     QComboBox* m_sortCombo = nullptr;
+    QFrame* m_viewModeSwitch = nullptr;
+    QToolButton* m_viewCardsBtn = nullptr;
+    QToolButton* m_viewListBtn = nullptr;
+    QAction* m_actionSetCover = nullptr;
+    QAction* m_actionRemoveCover = nullptr;
 
     QFrame* m_contextBar = nullptr;
     QLabel* m_ctxIconLabel = nullptr;

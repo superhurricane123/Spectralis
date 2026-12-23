@@ -465,3 +465,30 @@ msgstr "Бирюзовый (#06B6D4)"
 
 msgid "Amber (#F59E0B)"
 msgstr "Янтарный (#F59E0B)"
+
+msgid "Cards"
+msgstr "Карточки"
+
+msgid "List"
+msgstr "Список"
+
+msgid "Large Cards View"
+msgstr "Крупные карточки"
+
+msgid "Compact List View"
+msgstr "Компактный список"
+
+msgid "Set Cover Image..."
+msgstr "Установить обложку..."
+
+msgid "Remove Cover Image"
+msgstr "Удалить обложку"
+
+msgid "Choose Instance Cover Image"
+msgstr "Выберите обложку сборки"
+
+msgid "Images (*.png *.jpg *.jpeg *.webp *.bmp)"
+msgstr "Изображения (*.png *.jpg *.jpeg *.webp *.bmp)"
+
+msgid "Could not load the selected image file."
+msgstr "Не удалось загрузить выбранное изображение."

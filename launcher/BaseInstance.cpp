@@ -40,8 +40,12 @@
 #include <QDebug>
 #include <QDir>
 #include <QFileInfo>
+#include <QImage>
+#include <QImageReader>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QRegularExpression>
+#include <QSaveFile>
 #include <QUuid>
 
 #include "Application.h"
@@ -75,6 +79,7 @@ BaseInstance::BaseInstance(SettingsObject* globalSettings, std::unique_ptr<Setti
 {
     m_settings->registerSetting("name", "Unnamed Instance");
     m_settings->registerSetting("iconKey", "default");
+    m_settings->registerSetting("coverImage", QString());
     m_settings->registerSetting("notes", "");
 
     m_settings->registerSetting("lastLaunchTime", 0);
@@ -406,6 +411,83 @@ void BaseInstance::setIconKey(const QString& val)
 QString BaseInstance::iconKey() const
 {
     return m_settings->get("iconKey").toString();
+}
+
+bool BaseInstance::isSafeCoverFilename(const QString& filename)
+{
+    if (filename.isEmpty() || filename.startsWith(QLatin1Char('.')) || filename.contains(QStringLiteral(".."))) {
+        return false;
+    }
+    static const QRegularExpression safeNameRe(QStringLiteral("^[A-Za-z0-9._-]{1,128}$"));
+    return safeNameRe.match(filename).hasMatch();
+}
+
+QString BaseInstance::coverImage() const
+{
+    return m_settings->get("coverImage").toString();
+}
+
+QString BaseInstance::coverImagePath() const
+{
+    const QString filename = coverImage();
+    if (!isSafeCoverFilename(filename)) {
+        return {};
+    }
+    const QFileInfo rootInfo(instanceRoot());
+    const QString rootCanonical = rootInfo.canonicalFilePath();
+    if (rootCanonical.isEmpty()) {
+        return {};
+    }
+    const QString candidate = QDir(instanceRoot()).filePath(filename);
+    const QFileInfo candidateInfo(candidate);
+    if (!candidateInfo.exists() || !candidateInfo.isFile()) {
+        return {};
+    }
+    const QString canonical = candidateInfo.canonicalFilePath();
+    if (canonical.isEmpty() || !canonical.startsWith(rootCanonical + QLatin1Char('/'))) {
+        return {};
+    }
+    return canonical;
+}
+
+bool BaseInstance::setCoverImageFromFile(const QString& sourceFilePath)
+{
+    if (sourceFilePath.isEmpty()) {
+        return false;
+    }
+    QImageReader reader(sourceFilePath);
+    reader.setAutoTransform(true);
+    QImage image = reader.read();
+    if (image.isNull()) {
+        return false;
+    }
+    if (image.width() > 960 || image.height() > 540) {
+        image = image.scaled(960, 540, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    }
+
+    const QString coverFileName = QStringLiteral("spectralis_cover.png");
+    const QString destPath = QDir(instanceRoot()).filePath(coverFileName);
+    QSaveFile saveFile(destPath);
+    if (!saveFile.open(QIODevice::WriteOnly)) {
+        return false;
+    }
+    if (!image.save(&saveFile, "PNG") || !saveFile.commit()) {
+        return false;
+    }
+
+    m_settings->set("coverImage", coverFileName);
+    emit propertiesChanged();
+    return true;
+}
+
+void BaseInstance::clearCoverImage()
+{
+    const QString existing = coverImagePath();
+    if (!existing.isEmpty()) {
+        QFile::remove(existing);
+    }
+    m_settings->set("coverImage", QString());
+    emit propertiesChanged();
 }
 
 void BaseInstance::setName(const QString& val)

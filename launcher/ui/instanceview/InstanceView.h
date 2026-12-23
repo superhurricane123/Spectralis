@@ -40,6 +40,7 @@
 #include <QListView>
 #include <QScrollBar>
 #include <functional>
+#include "InstanceDelegate.h"
 #include "VisualGroup.h"
 #include "ui/themes/CatPainter.h"
 
@@ -79,6 +80,8 @@ class InstanceView : public QAbstractItemView {
 
     int spacing() const { return m_spacing; };
     void setPaintCat(bool visible);
+    void setViewMode(InstanceViewMode mode);
+    InstanceViewMode viewMode() const { return m_viewMode; }
 
    public slots:
     virtual void updateGeometries() override;
@@ -127,7 +130,8 @@ class InstanceView : public QAbstractItemView {
     int m_bottomMargin = 12;
     int m_categoryMargin = 14;
     int m_spacing = 12;
-    int m_itemWidth = 248;
+    int m_itemWidth = 256;
+    InstanceViewMode m_viewMode = InstanceViewMode::Cards;
     int m_currentItemsPerRow = -1;
     int m_currentCursorColumn = -1;
     mutable QCache<int, QRect> m_geometryCache;

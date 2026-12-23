@@ -27,6 +27,7 @@
 #include <QTranslator>
 #include <QUrl>
 
+#include "BaseInstance.h"
 #include "DesktopServices.h"
 #include "import/ExternalLauncherScanner.h"
 #include "logs/AnonymizeLog.h"
@@ -369,6 +370,23 @@ class SecurityTest : public QObject {
         QVERIFY(oledResult.contains("#121419", Qt::CaseInsensitive));
         QVERIFY(!oledResult.contains("#16181C", Qt::CaseInsensitive));
         QVERIFY(!oledResult.contains("#26292F", Qt::CaseInsensitive));
+    }
+
+    void testCoverFilenameValidation()
+    {
+        QVERIFY(BaseInstance::isSafeCoverFilename("spectralis_cover.png"));
+        QVERIFY(BaseInstance::isSafeCoverFilename("banner_1.jpg"));
+        QVERIFY(BaseInstance::isSafeCoverFilename("cover-02.webp"));
+
+        QVERIFY(!BaseInstance::isSafeCoverFilename(""));
+        QVERIFY(!BaseInstance::isSafeCoverFilename("."));
+        QVERIFY(!BaseInstance::isSafeCoverFilename(".."));
+        QVERIFY(!BaseInstance::isSafeCoverFilename("../secret.png"));
+        QVERIFY(!BaseInstance::isSafeCoverFilename("sub/cover.png"));
+        QVERIFY(!BaseInstance::isSafeCoverFilename("sub\\cover.png"));
+        QVERIFY(!BaseInstance::isSafeCoverFilename("C:/cover.png"));
+        QVERIFY(!BaseInstance::isSafeCoverFilename(".hidden.png"));
+        QVERIFY(!BaseInstance::isSafeCoverFilename("bad..name.png"));
     }
 };
 

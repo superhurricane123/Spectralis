@@ -520,3 +520,31 @@ QPushButton#defenderAlertPill:hover {
     background-color: #FDE68A;
     border-color: #D97706;
 }
+
+QFrame#viewModeSwitch {
+    background-color: #FFFFFF;
+    border: 1px solid #CFD6E0;
+    border-radius: 9px;
+}
+
+QToolButton#viewModeBtn {
+    background-color: transparent;
+    color: #5B6472;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+QToolButton#viewModeBtn:hover {
+    background-color: #EEF2F7;
+    color: #16181C;
+}
+
+QToolButton#viewModeBtn:checked {
+    background-color: #DCFCE7;
+    border: 1px solid #12B857;
+    color: #0B8C40;
+    font-weight: 600;
+}

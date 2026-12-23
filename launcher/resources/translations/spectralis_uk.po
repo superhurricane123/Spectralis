@@ -465,3 +465,30 @@ msgstr "Бірюзовий (#06B6D4)"
 
 msgid "Amber (#F59E0B)"
 msgstr "Бурштиновий (#F59E0B)"
+
+msgid "Cards"
+msgstr "Картки"
+
+msgid "List"
+msgstr "Список"
+
+msgid "Large Cards View"
+msgstr "Великі картки"
+
+msgid "Compact List View"
+msgstr "Компактний список"
+
+msgid "Set Cover Image..."
+msgstr "Встановити обкладинку..."
+
+msgid "Remove Cover Image"
+msgstr "Видалити обкладинку"
+
+msgid "Choose Instance Cover Image"
+msgstr "Оберіть обкладинку збірки"
+
+msgid "Images (*.png *.jpg *.jpeg *.webp *.bmp)"
+msgstr "Зображення (*.png *.jpg *.jpeg *.webp *.bmp)"
+
+msgid "Could not load the selected image file."
+msgstr "Не вдалося завантажити вибране зображення."

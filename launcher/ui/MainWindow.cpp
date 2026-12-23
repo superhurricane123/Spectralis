@@ -68,6 +68,7 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QPainter>
 #include <QProgressDialog>
 #include <QPushButton>
 #include <QShortcut>
@@ -471,6 +472,30 @@ void MainWindow::applyModernShellLayout()
     }
 }
 
+static QIcon makeViewModeIcon(bool isCards, const QColor& color)
+{
+    constexpr int size = 32;
+    QPixmap pix(size, size);
+    pix.fill(Qt::transparent);
+    QPainter p(&pix);
+    p.setRenderHint(QPainter::Antialiasing, true);
+    p.setPen(Qt::NoPen);
+    p.setBrush(color);
+    if (isCards) {
+        p.drawRoundedRect(QRectF(3, 3, 11, 11), 2.5, 2.5);
+        p.drawRoundedRect(QRectF(18, 3, 11, 11), 2.5, 2.5);
+        p.drawRoundedRect(QRectF(3, 18, 11, 11), 2.5, 2.5);
+        p.drawRoundedRect(QRectF(18, 18, 11, 11), 2.5, 2.5);
+    } else {
+        p.drawRoundedRect(QRectF(3, 5, 26, 5), 2.0, 2.0);
+        p.drawRoundedRect(QRectF(3, 13.5, 26, 5), 2.0, 2.0);
+        p.drawRoundedRect(QRectF(3, 22, 26, 5), 2.0, 2.0);
+    }
+    p.end();
+    pix.setDevicePixelRatio(2.0);
+    return QIcon(pix);
+}
+
 void MainWindow::setupModernShell()
 {
     // 1. Left Vertical Navigation Rail (Modrinth App style)
@@ -680,6 +705,45 @@ void MainWindow::setupModernShell()
     });
     topLayout->addWidget(m_sortCombo);
 
+    m_viewModeSwitch = new QFrame(m_topBar);
+    m_viewModeSwitch->setObjectName(QStringLiteral("viewModeSwitch"));
+    auto* switchLayout = new QHBoxLayout(m_viewModeSwitch);
+    switchLayout->setContentsMargins(2, 2, 2, 2);
+    switchLayout->setSpacing(2);
+
+    m_viewCardsBtn = new QToolButton(m_viewModeSwitch);
+    m_viewCardsBtn->setObjectName(QStringLiteral("viewModeBtn"));
+    m_viewCardsBtn->setCheckable(true);
+    m_viewCardsBtn->setAutoExclusive(true);
+    m_viewCardsBtn->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    m_viewCardsBtn->setText(tr("Cards"));
+    m_viewCardsBtn->setToolTip(tr("Large Cards View"));
+    m_viewCardsBtn->setCursor(Qt::PointingHandCursor);
+    m_viewCardsBtn->setFocusPolicy(Qt::NoFocus);
+    m_viewCardsBtn->setIconSize(QSize(15, 15));
+
+    m_viewListBtn = new QToolButton(m_viewModeSwitch);
+    m_viewListBtn->setObjectName(QStringLiteral("viewModeBtn"));
+    m_viewListBtn->setCheckable(true);
+    m_viewListBtn->setAutoExclusive(true);
+    m_viewListBtn->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    m_viewListBtn->setText(tr("List"));
+    m_viewListBtn->setToolTip(tr("Compact List View"));
+    m_viewListBtn->setCursor(Qt::PointingHandCursor);
+    m_viewListBtn->setFocusPolicy(Qt::NoFocus);
+    m_viewListBtn->setIconSize(QSize(15, 15));
+
+    switchLayout->addWidget(m_viewCardsBtn);
+    switchLayout->addWidget(m_viewListBtn);
+    topLayout->addWidget(m_viewModeSwitch);
+
+    connect(m_viewCardsBtn, &QToolButton::clicked, this, [this] { applyLibraryViewMode(QStringLiteral("cards"), true); });
+    connect(m_viewListBtn, &QToolButton::clicked, this, [this] { applyLibraryViewMode(QStringLiteral("list"), true); });
+    applyLibraryViewMode(APPLICATION->settings()->get(QStringLiteral("InstanceViewMode")).toString(), false);
+    const QColor initialIconTint = palette().color(QPalette::WindowText);
+    m_viewCardsBtn->setIcon(makeViewModeIcon(true, initialIconTint));
+    m_viewListBtn->setIcon(makeViewModeIcon(false, initialIconTint));
+
     contentLayout->addWidget(m_topBar);
 
     // 2b. Instance Grid Container
@@ -740,7 +804,14 @@ void MainWindow::setupModernShell()
     m_ctxMoreMenu->addAction(ui->actionExportInstance);
     m_ctxMoreMenu->addAction(ui->actionChangeInstGroup);
     m_ctxMoreMenu->addAction(ui->actionRenameInstance);
+    m_actionSetCover = new QAction(QIcon::fromTheme(QStringLiteral("screenshots")), tr("Set Cover Image..."), this);
+    connect(m_actionSetCover, &QAction::triggered, this, &MainWindow::chooseInstanceCoverImage);
+    m_actionRemoveCover = new QAction(QIcon::fromTheme(QStringLiteral("delete")), tr("Remove Cover Image"), this);
+    connect(m_actionRemoveCover, &QAction::triggered, this, &MainWindow::removeInstanceCoverImage);
+
     m_ctxMoreMenu->addAction(ui->actionChangeInstIcon);
+    m_ctxMoreMenu->addAction(m_actionSetCover);
+    m_ctxMoreMenu->addAction(m_actionRemoveCover);
     m_ctxMoreMenu->addAction(ui->actionCreateInstanceShortcut);
     m_ctxMoreMenu->addSeparator();
     m_ctxMoreMenu->addAction(ui->actionDeleteInstance);
@@ -839,6 +910,58 @@ void MainWindow::updateSidebarAccount()
     }
 }
 
+void MainWindow::applyLibraryViewMode(const QString& mode, bool saveSetting)
+{
+    const bool isList = (mode.compare(QStringLiteral("list"), Qt::CaseInsensitive) == 0);
+    const QString canonical = isList ? QStringLiteral("list") : QStringLiteral("cards");
+
+    if (view) {
+        view->setViewMode(isList ? InstanceViewMode::CompactList : InstanceViewMode::Cards);
+    }
+    if (m_viewCardsBtn) {
+        m_viewCardsBtn->setChecked(!isList);
+    }
+    if (m_viewListBtn) {
+        m_viewListBtn->setChecked(isList);
+    }
+    if (saveSetting) {
+        APPLICATION->settings()->set(QStringLiteral("InstanceViewMode"), canonical);
+    }
+}
+
+void MainWindow::chooseInstanceCoverImage()
+{
+    if (!m_selectedInstance) {
+        return;
+    }
+    const QString filePath =
+        QFileDialog::getOpenFileName(this, tr("Choose Instance Cover Image"), QString(), tr("Images (*.png *.jpg *.jpeg *.webp *.bmp)"));
+    if (filePath.isEmpty()) {
+        return;
+    }
+    if (!m_selectedInstance->setCoverImageFromFile(filePath)) {
+        CustomMessageBox::selectable(this, tr("Set Cover Image"), tr("Could not load the selected image file."), QMessageBox::Warning)
+            ->exec();
+        return;
+    }
+    if (view) {
+        view->viewport()->update();
+    }
+    updateContextBar();
+}
+
+void MainWindow::removeInstanceCoverImage()
+{
+    if (!m_selectedInstance) {
+        return;
+    }
+    m_selectedInstance->clearCoverImage();
+    if (view) {
+        view->viewport()->update();
+    }
+    updateContextBar();
+}
+
 void MainWindow::refreshShellIcons()
 {
     if (m_navHomeBtn)
@@ -857,6 +980,15 @@ void MainWindow::refreshShellIcons()
         m_ctxEditBtn->setIcon(QIcon::fromTheme(QStringLiteral("instance-settings")));
     if (m_ctxFolderBtn)
         m_ctxFolderBtn->setIcon(QIcon::fromTheme(QStringLiteral("viewfolder")));
+    if (m_actionSetCover)
+        m_actionSetCover->setIcon(QIcon::fromTheme(QStringLiteral("screenshots")));
+    if (m_actionRemoveCover)
+        m_actionRemoveCover->setIcon(QIcon::fromTheme(QStringLiteral("delete")));
+    const QColor iconTint = palette().color(QPalette::WindowText);
+    if (m_viewCardsBtn)
+        m_viewCardsBtn->setIcon(makeViewModeIcon(true, iconTint));
+    if (m_viewListBtn)
+        m_viewListBtn->setIcon(makeViewModeIcon(false, iconTint));
     updateSidebarAccount();
     updateContextBar();
     view->viewport()->update();
@@ -973,6 +1105,12 @@ void MainWindow::updateContextBar()
 
     m_ctxEditBtn->setEnabled(m_selectedInstance->canEdit());
     m_ctxLaunchMenuBtn->setMenu(ui->actionLaunchInstance->menu());
+    if (m_actionSetCover) {
+        m_actionSetCover->setEnabled(m_selectedInstance != nullptr);
+    }
+    if (m_actionRemoveCover) {
+        m_actionRemoveCover->setVisible(m_selectedInstance && !m_selectedInstance->coverImagePath().isEmpty());
+    }
 }
 
 // macOS always has a native menu bar, so these fixes are not applicable
@@ -1026,6 +1164,18 @@ void MainWindow::retranslateUi()
         m_sortCombo->setItemText(1, tr("Sort: Last Played"));
         m_sortCombo->setItemText(2, tr("Sort: Playtime"));
     }
+    if (m_viewCardsBtn) {
+        m_viewCardsBtn->setText(tr("Cards"));
+        m_viewCardsBtn->setToolTip(tr("Large Cards View"));
+    }
+    if (m_viewListBtn) {
+        m_viewListBtn->setText(tr("List"));
+        m_viewListBtn->setToolTip(tr("Compact List View"));
+    }
+    if (m_actionSetCover)
+        m_actionSetCover->setText(tr("Set Cover Image..."));
+    if (m_actionRemoveCover)
+        m_actionRemoveCover->setText(tr("Remove Cover Image"));
     if (m_navHomeBtn)
         m_navHomeBtn->setToolTip(tr("Library"));
     if (m_navAddBtn)
@@ -1116,6 +1266,12 @@ void MainWindow::showInstanceContextMenu(const QPoint& pos)
         actions.removeLast();
         actions.removeLast();
 
+        if (m_actionRemoveCover && m_selectedInstance && !m_selectedInstance->coverImagePath().isEmpty()) {
+            actions.prepend(m_actionRemoveCover);
+        }
+        if (m_actionSetCover) {
+            actions.prepend(m_actionSetCover);
+        }
         actions.prepend(ui->actionChangeInstIcon);
         actions.prepend(ui->actionRenameInstance);
 

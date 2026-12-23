@@ -250,6 +250,9 @@ QString InstanceView::groupNameAt(const QPoint& point)
 
 int InstanceView::calculateItemsPerRow() const
 {
+    if (m_viewMode == InstanceViewMode::CompactList) {
+        return 1;
+    }
     return qMax(1, qFloor((qreal)(contentWidth() + m_spacing) / (qreal)(itemWidth() + m_spacing)));
 }
 
@@ -260,7 +263,26 @@ int InstanceView::contentWidth() const
 
 int InstanceView::itemWidth() const
 {
+    if (m_viewMode == InstanceViewMode::CompactList) {
+        return qMax(280, contentWidth() - m_spacing * 2);
+    }
     return m_itemWidth;
+}
+
+void InstanceView::setViewMode(InstanceViewMode mode)
+{
+    if (m_viewMode == mode) {
+        return;
+    }
+    m_viewMode = mode;
+    m_spacing = (mode == InstanceViewMode::CompactList) ? 6 : 12;
+    if (auto* del = qobject_cast<ListViewDelegate*>(itemDelegate())) {
+        del->setViewMode(mode);
+    }
+    m_currentItemsPerRow = calculateItemsPerRow();
+    m_currentCursorColumn = -1;
+    updateGeometries();
+    viewport()->update();
 }
 
 void InstanceView::mousePressEvent(QMouseEvent* event)
@@ -279,7 +301,7 @@ void InstanceView::mousePressEvent(QMouseEvent* event)
 
     if (event->button() == Qt::LeftButton && index.isValid()) {
         const QRect cardRect = visualRect(index);
-        if (ListViewDelegate::playButtonRect(cardRect).contains(visualPos)) {
+        if (ListViewDelegate::playButtonRect(cardRect, m_viewMode).contains(visualPos)) {
             m_pressedOnPlayButton = true;
         }
     }
@@ -337,7 +359,7 @@ void InstanceView::mouseMoveEvent(QMouseEvent* event)
                 viewport()->update(visualRect(m_hoveredIndex));
             }
         }
-        if (hovered.isValid() && ListViewDelegate::playButtonRect(visualRect(hovered)).contains(visualPos)) {
+        if (hovered.isValid() && ListViewDelegate::playButtonRect(visualRect(hovered), m_viewMode).contains(visualPos)) {
             viewport()->setCursor(Qt::PointingHandCursor);
         } else {
             viewport()->unsetCursor();
@@ -429,7 +451,7 @@ void InstanceView::mouseReleaseEvent(QMouseEvent* event)
     if (m_pressedOnPlayButton) {
         m_pressedOnPlayButton = false;
         if (event->button() == Qt::LeftButton && index == m_pressedIndex && index.isValid() &&
-            ListViewDelegate::playButtonRect(visualRect(index)).contains(visualPos)) {
+            ListViewDelegate::playButtonRect(visualRect(index), m_viewMode).contains(visualPos)) {
             emit quickActionRequested(index);
             return;
         }
@@ -616,7 +638,7 @@ void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)
 void InstanceView::resizeEvent([[maybe_unused]] QResizeEvent* event)
 {
     int newItemsPerRow = calculateItemsPerRow();
-    if (newItemsPerRow != m_currentItemsPerRow) {
+    if (m_viewMode == InstanceViewMode::CompactList || newItemsPerRow != m_currentItemsPerRow) {
         m_currentCursorColumn = -1;
         m_currentItemsPerRow = newItemsPerRow;
         updateGeometries();
@@ -760,7 +782,11 @@ QRect InstanceView::geometryRect(const QModelIndex& index) const
     QRect out;
     out.setTop(cat->verticalPosition() + cat->headerHeight() + 5 + cat->rowTopOf(index));
     out.setLeft(m_spacing + x * (itemWidth() + m_spacing));
-    out.setSize(itemDelegate()->sizeHint(option, index));
+    QSize sz = itemDelegate()->sizeHint(option, index);
+    if (m_viewMode == InstanceViewMode::CompactList) {
+        sz.setWidth(itemWidth());
+    }
+    out.setSize(sz);
     m_geometryCache.insert(row, new QRect(out));
     return out;
 }

@@ -16,7 +16,13 @@
 #pragma once
 
 #include <QCache>
+#include <QPixmap>
 #include <QStyledItemDelegate>
+
+enum class InstanceViewMode {
+    Cards,
+    CompactList,
+};
 
 class ListViewDelegate : public QStyledItemDelegate {
     Q_OBJECT
@@ -25,7 +31,10 @@ class ListViewDelegate : public QStyledItemDelegate {
     explicit ListViewDelegate(QObject* parent = 0);
     virtual ~ListViewDelegate() {}
 
-    static QRect playButtonRect(const QRect& cardRect);
+    void setViewMode(InstanceViewMode mode);
+    InstanceViewMode viewMode() const { return m_viewMode; }
+
+    static QRect playButtonRect(const QRect& cardRect, InstanceViewMode mode = InstanceViewMode::Cards);
 
     void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override;
     QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override;
@@ -40,4 +49,8 @@ class ListViewDelegate : public QStyledItemDelegate {
 
    private slots:
     void editingDone();
+
+   private:
+    InstanceViewMode m_viewMode = InstanceViewMode::Cards;
+    mutable QCache<QString, QPixmap> m_coverCache{ 64 };
 };

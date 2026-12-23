@@ -150,6 +150,12 @@ class BaseInstance : public QObject {
     QString iconKey() const;
     void setIconKey(const QString& val);
 
+    static bool isSafeCoverFilename(const QString& filename);
+    QString coverImage() const;
+    QString coverImagePath() const;
+    bool setCoverImageFromFile(const QString& sourceFilePath);
+    void clearCoverImage();
+
     QString notes() const;
     void setNotes(const QString& val);
 
