@@ -298,6 +298,8 @@ void LaunchController::login()
 
     m_session = std::make_shared<AuthSession>();
     m_session->launchMode = m_actualLaunchMode;
+    m_session->wants_online = (m_actualLaunchMode != LaunchMode::Offline) ||
+                              (m_accountToUse->accountType() == AccountType::Offline && m_wantedLaunchMode != LaunchMode::Offline);
     m_accountToUse->fillSession(m_session);
 
     if (m_accountToUse->accountType() == AccountType::Offline) {

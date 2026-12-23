@@ -1227,7 +1227,7 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
 
     // load meta
     {
-        auto mode = session->launchMode != LaunchMode::Offline ? Net::Mode::Online : Net::Mode::Offline;
+        auto mode = session->wants_online ? Net::Mode::Online : Net::Mode::Offline;
         process->appendStep(makeShared<TaskStepWrapper>(pptr, makeShared<MinecraftLoadAndCheck>(this, mode)));
     }
 
@@ -1246,12 +1246,17 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
         process->appendStep(step);
     }
 
-    // if we aren't in offline mode
+    // Claim online accounts (MSA / Yggdrasil) and prepare authlib-injector when needed
     if (session->launchMode != LaunchMode::Offline) {
         process->appendStep(makeShared<ClaimAccount>(pptr, session));
         if (!session->yggdrasil_url.isEmpty()) {
             process->appendStep(makeShared<PrepareAuthlibInjector>(pptr, session));
         }
+    }
+
+    // Download missing libraries and assets whenever online updates are enabled
+    // (including normal launches with an Offline account)
+    if (session->wants_online) {
         for (auto t : createUpdateTask()) {
             process->appendStep(makeShared<TaskStepWrapper>(pptr, t));
         }

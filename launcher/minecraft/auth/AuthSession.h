@@ -29,6 +29,8 @@ struct AuthSession {
     QString authlib_injector_path;
     // the actual launch mode for this session
     LaunchMode launchMode;
+    // whether metadata/libraries/assets may be downloaded over the network
+    bool wants_online = true;
 };
 
 using AuthSessionPtr = std::shared_ptr<AuthSession>;

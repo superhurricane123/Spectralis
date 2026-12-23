@@ -132,6 +132,8 @@ void MSALoginDialog::onAuthFlowTaskFailed(QString reason)
     ui->stackedWidget2->setCurrentIndex(0);
     ui->status2->setText(formatError(reason));
     ui->loadingLabel2->setText(m_authflow_task->getStatus());
+    ui->stackedWidget2->adjustSize();
+    this->adjustSize();
     disconnect(ui->buttonBox->button(QDialogButtonBox::Cancel), &QPushButton::clicked, m_authflow_task.get(), &Task::abort);
     if (m_devicecode_task->getState() == Task::State::Failed) {
         disconnect(ui->buttonBox->button(QDialogButtonBox::Cancel), &QPushButton::clicked, m_devicecode_task.get(), &Task::abort);
@@ -147,6 +149,8 @@ void MSALoginDialog::onDeviceCodeTaskFailed(QString reason)
     ui->stackedWidget->setCurrentIndex(0);
     ui->status->setText(formatError(reason));
     ui->loadingLabel->setText(m_devicecode_task->getStatus());
+    ui->stackedWidget->adjustSize();
+    this->adjustSize();
     disconnect(ui->buttonBox->button(QDialogButtonBox::Cancel), &QPushButton::clicked, m_devicecode_task.get(), &Task::abort);
     if (m_authflow_task->getState() == Task::State::Failed) {
         disconnect(ui->buttonBox->button(QDialogButtonBox::Cancel), &QPushButton::clicked, m_authflow_task.get(), &Task::abort);
@@ -223,6 +227,8 @@ void MSALoginDialog::authorizeWithBrowserWithExtra(QString url, QString code, [[
     ui->qr->setPixmap(pixmap);
 
     ui->qrMessage->setText(tr("Open %1 or scan the QR and enter the above code if needed.").arg(linkString));
+    ui->stackedWidget->adjustSize();
+    this->adjustSize();
 }
 
 void MSALoginDialog::onDeviceFlowStatus(QString status)
